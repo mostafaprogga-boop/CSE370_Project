@@ -21,6 +21,11 @@ $accountType = $_SESSION['account_type'] === 'admin' ? 'Administrator' : 'End us
     <header class="site_header">
         <nav class="site_nav" aria-label="Main navigation">
             <a class="brand" href="home.php"><span class="brand_mark">F</span><span>FundPeer</span></a>
+            <ul class="nav_link">
+                <li><a class="active" href="home.php">Home</a></li>
+                <li><a href="show_lender.php">Lender</a></li>
+                <li><a href="profile.php">Profile</a></li>
+            </ul>
         </nav>
     </header>
     <main class="landing_main">

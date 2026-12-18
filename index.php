@@ -22,7 +22,6 @@ unset($_SESSION['login_error']);
             <a class="brand" href="index.php"><span class="brand_mark">F</span><span>FundPeer</span></a>
             <ul class="nav_link">
                 <li><a class="active" href="index.php">Home</a></li>
-                <li><a href="#lenders">Lenders</a></li>
                 <li><a href="#admins">Admins</a></li>
             </ul>
             <a class="nav_signin" href="#signin">Sign in <span aria-hidden="true">→</span></a>
@@ -69,6 +68,7 @@ unset($_SESSION['login_error']);
                 <button class="signin_button" type="submit">Sign in <span aria-hidden="true">→</span></button>
             </form>
             <p class="signup_prompt">New to FundPeer? <a href="signup.php">Create an account</a></p>
+            <p class="signup_prompt"><a href="recover.php">Forgot password or user ID?</a></p>
         </section>
     </main>
 </body>
