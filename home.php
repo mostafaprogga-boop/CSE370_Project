@@ -8,6 +8,19 @@ if (!isset($_SESSION['user_id'], $_SESSION['account_type'])) {
 
 $userId = (int) $_SESSION['user_id'];
 $accountType = $_SESSION['account_type'] === 'admin' ? 'Administrator' : 'End user';
+$adminPost = null;
+if ($_SESSION['account_type'] === 'admin') {
+    require __DIR__ . '/DBconnect.php';
+    $stmt = $conn->prepare('SELECT `Post` FROM `Admin` WHERE `ID` = ?');
+    if ($stmt) {
+        $stmt->bind_param('i', $userId);
+        $stmt->execute();
+        $stmt->bind_result($adminPost);
+        $stmt->fetch();
+        $stmt->close();
+    }
+    $conn->close();
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -35,6 +48,9 @@ $accountType = $_SESSION['account_type'] === 'admin' ? 'Administrator' : 'End us
                 <div>
                     <h1>Welcome to FundPeer</h1>
                     <p>You are signed in as <?php echo htmlspecialchars($accountType, ENT_QUOTES, 'UTF-8'); ?> (ID <?php echo $userId; ?>).</p>
+                    <?php if ($_SESSION['account_type'] === 'admin'): ?>
+                        <p>Post: <?php echo htmlspecialchars((string) ($adminPost ?? 'Not specified'), ENT_QUOTES, 'UTF-8'); ?></p>
+                    <?php endif; ?>
                 </div>
             </div>
         </section>

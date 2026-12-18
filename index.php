@@ -55,6 +55,32 @@ unset($_SESSION['login_error']);
             <div class="panel_footer"><span><i class="status_dot"></i> All systems operational</span><span>FundPeer / 01</span></div>
         </section>
 
+        <section class="signin_card" id="admins" aria-labelledby="admins-title">
+            <div class="signin_intro"><span class="signin_icon" aria-hidden="true">⌂</span><div><h2 id="admins-title">Admins</h2><p>Administrator contact information.</p></div></div>
+            <?php
+            require_once __DIR__ . '/DBconnect.php';
+            $admins = $conn->query('SELECT `ID`, `email`, `phone` FROM `Admin` ORDER BY `ID`');
+            ?>
+            <?php if (!$admins): ?>
+                <p role="alert">Could not load administrator information.</p>
+            <?php else: ?>
+                <div class="table_wrap"><table>
+                    <thead><tr><th scope="col">ID</th><th scope="col">Email</th><th scope="col">Phone</th></tr></thead>
+                    <tbody>
+                    <?php if ($admins->num_rows === 0): ?>
+                        <tr><td colspan="3">No administrators found.</td></tr>
+                    <?php else: ?>
+                        <?php while ($admin = $admins->fetch_assoc()): ?>
+                            <tr><td><?php echo (int) $admin['ID']; ?></td><td><?php echo htmlspecialchars($admin['email'], ENT_QUOTES, 'UTF-8'); ?></td><td><?php echo htmlspecialchars($admin['phone'], ENT_QUOTES, 'UTF-8'); ?></td></tr>
+                        <?php endwhile; ?>
+                    <?php endif; ?>
+                    </tbody>
+                </table></div>
+                <?php $admins->free(); ?>
+            <?php endif; ?>
+            <?php $conn->close(); ?>
+        </section>
+
         <section class="signin_card" id="signin" aria-labelledby="signin-title">
             <div class="signin_intro"><span class="signin_icon">↗</span><div><h2 id="signin-title">Welcome back</h2><p>Sign in to continue to FundPeer.</p></div></div>
             <?php if ($loginError !== ''): ?>
