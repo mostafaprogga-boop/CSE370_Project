@@ -1,5 +1,8 @@
 <?php
 // FundPeer landing page.
+session_start();
+$loginError = $_SESSION['login_error'] ?? '';
+unset($_SESSION['login_error']);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -55,6 +58,9 @@
 
         <section class="signin_card" id="signin" aria-labelledby="signin-title">
             <div class="signin_intro"><span class="signin_icon">↗</span><div><h2 id="signin-title">Welcome back</h2><p>Sign in to continue to FundPeer.</p></div></div>
+            <?php if ($loginError !== ''): ?>
+                <p role="alert"><?php echo htmlspecialchars($loginError, ENT_QUOTES, 'UTF-8'); ?></p>
+            <?php endif; ?>
             <form class="login_form" action="login.php" method="post">
                 <label for="user_id">User ID</label>
                 <input id="user_id" name="user_id" type="number" inputmode="numeric" step="1" min="1" placeholder="Your user ID" autocomplete="username" required>

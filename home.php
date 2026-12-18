@@ -1,0 +1,38 @@
+<?php
+session_start();
+
+if (!isset($_SESSION['user_id'], $_SESSION['account_type'])) {
+    header('Location: index.php');
+    exit;
+}
+
+$userId = (int) $_SESSION['user_id'];
+$accountType = $_SESSION['account_type'] === 'admin' ? 'Administrator' : 'End user';
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home | FundPeer</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="home_page">
+    <header class="site_header">
+        <nav class="site_nav" aria-label="Main navigation">
+            <a class="brand" href="home.php"><span class="brand_mark">F</span><span>FundPeer</span></a>
+        </nav>
+    </header>
+    <main class="landing_main">
+        <section class="signin_card">
+            <div class="signin_intro">
+                <span class="signin_icon" aria-hidden="true">✓</span>
+                <div>
+                    <h1>Welcome to FundPeer</h1>
+                    <p>You are signed in as <?php echo htmlspecialchars($accountType, ENT_QUOTES, 'UTF-8'); ?> (ID <?php echo $userId; ?>).</p>
+                </div>
+            </div>
+        </section>
+    </main>
+</body>
+</html>
