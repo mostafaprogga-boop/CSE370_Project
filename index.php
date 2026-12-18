@@ -1,0 +1,69 @@
+<?php
+// FundPeer landing page.
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FundPeer | Community Lending</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="home_page">
+    <!-- Menu section -->
+    <header class="site_header">
+        <nav class="site_nav" aria-label="Main navigation">
+            <a class="brand" href="index.php"><span class="brand_mark">F</span><span>FundPeer</span></a>
+            <ul class="nav_link">
+                <li><a class="active" href="index.php">Home</a></li>
+                <li><a href="#lenders">Lenders</a></li>
+                <li><a href="#admins">Admins</a></li>
+            </ul>
+            <a class="nav_signin" href="#signin">Sign in <span aria-hidden="true">→</span></a>
+        </nav>
+    </header>
+
+    <main class="landing_main">
+        <section class="hero_copy">
+            <p class="eyebrow"><span class="status_dot"></span> COMMUNITY LENDING PLATFORM</p>
+            <h1>Good ideas deserve<br><span>good people.</span></h1>
+            <p class="hero_description">A clear, connected way to bring borrowers and lenders together. Track applications, funding, and repayments in one trusted place.</p>
+            <div class="hero_actions">
+                <a class="primary_action" href="#signin">Get started <span aria-hidden="true">→</span></a>
+                <a class="text_action" href="#lenders">Explore lending</a>
+            </div>
+            <div class="trust_note"><span aria-hidden="true">✳</span> Built for people. Backed by transparency.</div>
+        </section>
+
+        <section class="data_panel" aria-label="FundPeer platform overview">
+            <div class="panel_topline">
+                <div><span class="panel_icon">▦</span><span class="panel_title">fundpeer_overview</span></div>
+                <span class="live_badge"><span class="status_dot"></span> LIVE</span>
+            </div>
+            <div class="panel_subtitle">A better view of community finance</div>
+            <div class="metric_grid">
+                <article class="metric_card"><span class="metric_label">APPLICATIONS</span><strong>Simple</strong><span class="metric_detail">Apply and follow progress</span></article>
+                <article class="metric_card"><span class="metric_label">FUNDING</span><strong>Connected</strong><span class="metric_detail">Meet approved opportunities</span></article>
+                <article class="metric_card"><span class="metric_label">REPAYMENTS</span><strong>On track</strong><span class="metric_detail">Keep schedules in view</span></article>
+                <article class="metric_card metric_card_accent"><span class="metric_label">ACCOUNT</span><strong>One place</strong><span class="metric_detail">Your activity, clearly organized</span></article>
+            </div>
+            <div class="panel_footer"><span><i class="status_dot"></i> All systems operational</span><span>FundPeer / 01</span></div>
+        </section>
+
+        <section class="signin_card" id="signin" aria-labelledby="signin-title">
+            <div class="signin_intro"><span class="signin_icon">↗</span><div><h2 id="signin-title">Welcome back</h2><p>Sign in to continue to FundPeer.</p></div></div>
+            <form class="login_form" action="login.php" method="post">
+                <label for="username">Username</label>
+                <input id="username" name="username" type="text" placeholder="Your username" autocomplete="username" required>
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" placeholder="Your password" autocomplete="current-password" required>
+                <button class="signin_button" type="submit">Sign in <span aria-hidden="true">→</span></button>
+            </form>
+            <p class="signup_prompt">New to FundPeer? <a href="signup.php">Create an account</a></p>
+        </section>
+    </main>
+</body>
+</html>
