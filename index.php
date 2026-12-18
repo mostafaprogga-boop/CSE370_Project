@@ -56,8 +56,8 @@
         <section class="signin_card" id="signin" aria-labelledby="signin-title">
             <div class="signin_intro"><span class="signin_icon">↗</span><div><h2 id="signin-title">Welcome back</h2><p>Sign in to continue to FundPeer.</p></div></div>
             <form class="login_form" action="login.php" method="post">
-                <label for="username">Username</label>
-                <input id="username" name="username" type="text" placeholder="Your username" autocomplete="username" required>
+                <label for="user_id">User ID</label>
+                <input id="user_id" name="user_id" type="number" inputmode="numeric" step="1" min="1" placeholder="Your user ID" autocomplete="username" required>
                 <label for="password">Password</label>
                 <input id="password" name="password" type="password" placeholder="Your password" autocomplete="current-password" required>
                 <button class="signin_button" type="submit">Sign in <span aria-hidden="true">→</span></button>
