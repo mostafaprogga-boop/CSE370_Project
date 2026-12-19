@@ -10,7 +10,7 @@ if (isset($_POST['user_id'], $_POST['password'])) {
 
         $numericUserId = (int) $userId;
         $accountTables = [
-            ['table' => 'end user', 'role' => 'user'],
+            ['table' => 'End_User', 'role' => 'user'],
             ['table' => 'Admin', 'role' => 'admin'],
         ];
 

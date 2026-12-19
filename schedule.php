@@ -7,27 +7,29 @@ if (!isset($_SESSION['user_id'], $_SESSION['account_type']) || $_SESSION['accoun
 
 require __DIR__ . '/DBconnect.php';
 $userId = (int) $_SESSION['user_id'];
-$isBorrower = false;
-$userStmt = $conn->prepare('SELECT `is Borrower` FROM `end user` WHERE `ID` = ?');
+$userStmt = $conn->prepare('SELECT `ID` FROM `End_User` WHERE `ID` = ?');
 $userStmt->bind_param('i', $userId);
 $userStmt->execute();
-$userStmt->bind_result($borrowerFlag);
+$userStmt->bind_result($checkedUserId);
 $hasUser = $userStmt->fetch();
 $userStmt->close();
 if (!$hasUser) {
     header('Location: index.php');
     exit;
 }
-$isBorrower = (int) $borrowerFlag === 1;
-
-$scheduleStmt = $conn->prepare('SELECT `Trans_ID`, `amount_Paid`, `OverDue`, `DeadLine`, `Due_Payment` FROM `Schedule` WHERE `User_ID` = ? AND NOT (`Due_Payment` = 0.00 AND `OverDue` = 0.00) ORDER BY `DeadLine`, `Trans_ID`');
+$scheduleStmt = $conn->prepare('SELECT `transID`, `amount_paid`, `over_due`, `dead_line`, `Due_payment`, `did_borrow` FROM `Schedule` WHERE `UserID` = ? AND NOT (`Due_payment` = 0.00 AND `over_due` = 0.00) ORDER BY `dead_line`, `transID`');
 $scheduleStmt->bind_param('i', $userId);
 $scheduleStmt->execute();
-$scheduleStmt->bind_result($transactionId, $amountPaid, $overdue, $deadline, $duePayment);
+$scheduleStmt->bind_result($transactionId, $amountPaid, $overdue, $deadline, $duePayment, $didBorrowFlag);
 $schedules = [];
+$showPenaltyColumn = false;
 while ($scheduleStmt->fetch()) {
+    $didBorrow = (int) $didBorrowFlag === 1;
+    if ($didBorrow) {
+        $showPenaltyColumn = true;
+    }
     $penalty = 0;
-    if ($isBorrower && (float) $overdue !== 0.0 && $deadline < date('Y-m-d')) {
+    if ($didBorrow && (float) $overdue !== 0.0 && $deadline < date('Y-m-d')) {
         $deadlineDate = new DateTime($deadline);
         $today = new DateTime('today');
         $period = $deadlineDate->diff($today);
@@ -44,6 +46,7 @@ while ($scheduleStmt->fetch()) {
         'overdue' => $overdue,
         'deadline' => $deadline,
         'due_payment' => $duePayment,
+        'did_borrow' => $didBorrow,
         'penalty' => $penalty,
     ];
 }
@@ -66,11 +69,11 @@ $conn->close();
     <main class="landing_main"><section class="signin_card">
         <div class="signin_intro"><span class="signin_icon" aria-hidden="true">▦</span><div><h1>Your schedules</h1><p>Outstanding transactions for User ID <?php echo $userId; ?>.</p></div></div>
         <div class="table_wrap"><table>
-            <thead><tr><th scope="col">Transaction ID</th><th scope="col">Amount Paid</th><th scope="col">Overdue</th><th scope="col">Deadline</th><th scope="col">Due Payment</th><?php if ($isBorrower): ?><th scope="col">Penalty</th><?php endif; ?></tr></thead>
+            <thead><tr><th scope="col">Transaction ID</th><th scope="col">Amount Paid</th><th scope="col">Overdue</th><th scope="col">Deadline</th><th scope="col">Due Payment</th><?php if ($showPenaltyColumn): ?><th scope="col">Penalty</th><?php endif; ?></tr></thead>
             <tbody>
-            <?php if (!$schedules): ?><tr><td colspan="<?php echo $isBorrower ? 6 : 5; ?>">No outstanding schedules found.</td></tr>
+            <?php if (!$schedules): ?><tr><td colspan="5">No outstanding schedules found.</td></tr>
             <?php else: foreach ($schedules as $schedule): ?>
-                <tr><td><?php echo (int) $schedule['transaction_id']; ?></td><td>৳<?php echo number_format((float) $schedule['amount_paid'], 2); ?></td><td>৳<?php echo number_format((float) $schedule['overdue'], 2); ?></td><td><?php echo htmlspecialchars($schedule['deadline'], ENT_QUOTES, 'UTF-8'); ?></td><td>৳<?php echo number_format((float) $schedule['due_payment'], 2); ?></td><?php if ($isBorrower): ?><td>৳<?php echo number_format((float) $schedule['penalty'], 2); ?></td><?php endif; ?></tr>
+                <tr><td><?php echo (int) $schedule['transaction_id']; ?></td><td>৳<?php echo number_format((float) $schedule['amount_paid'], 2); ?></td><td>৳<?php echo number_format((float) $schedule['overdue'], 2); ?></td><td><?php echo htmlspecialchars($schedule['deadline'], ENT_QUOTES, 'UTF-8'); ?></td><td>৳<?php echo number_format((float) $schedule['due_payment'], 2); ?></td><?php if ($showPenaltyColumn): ?><td><?php if ($schedule['did_borrow']): ?>৳<?php echo number_format((float) $schedule['penalty'], 2); ?><?php endif; ?></td><?php endif; ?></tr>
             <?php endforeach; endif; ?>
             </tbody>
         </table></div>

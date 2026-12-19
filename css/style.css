@@ -170,6 +170,7 @@ body.home_page {
   background: rgba(255, 255, 255, 0.92);
   box-shadow: 0 16px 48px rgba(38, 71, 54, 0.08);
 }
+[hidden] { display: none !important; }
 .signin_intro { display: flex; align-items: center; gap: 13px; margin-bottom: 22px; }
 .signin_icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 11px; color: #2c674f; background: #eaf3ec; font-size: 1.25rem; }
 .signin_intro h2 { color: #214534; font-size: 1.25rem; font-weight: 500; }

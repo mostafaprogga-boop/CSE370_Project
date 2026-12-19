@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errorMessage = 'Choose at least one account role.';
     } else {
         require __DIR__ . '/DBconnect.php';
-        $stmt = $conn->prepare('INSERT INTO `end user` (`phone`, `password`, `email`, `Date of Birth`, `NID`, `Is Lender`, `is Borrower`) VALUES (?, ?, ?, ?, ?, ?, ?)');
+        $stmt = $conn->prepare('INSERT INTO `End_User` (`phone`, `password`, `email`, `Data_of_Birth`, `NID`, `is_lender`, `is_borrower`) VALUES (?, ?, ?, ?, ?, ?, ?)');
         if ($stmt) {
             $passwordHash = password_hash($password, PASSWORD_DEFAULT);
             $stmt->bind_param('sssssii', $phone, $passwordHash, $email, $dateOfBirth, $nid, $isLender, $isBorrower);

@@ -6,7 +6,7 @@ if (!isset($_SESSION['user_id'], $_SESSION['account_type'])) {
 }
 
 require __DIR__ . '/DBconnect.php';
-$lenders = $conn->query('SELECT `ID`, `email`, `phone` FROM `end user` WHERE `Is Lender` = 1 ORDER BY `ID`');
+$lenders = $conn->query('SELECT `ID`, `email`, `phone` FROM `End_User` WHERE `is_lender` = 1 ORDER BY `ID`');
 if (!$lenders) {
     $loadError = 'Could not load lender information.';
 }

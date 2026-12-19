@@ -22,7 +22,7 @@ unset($_SESSION['login_error']);
             <a class="brand" href="index.php"><span class="brand_mark">F</span><span>FundPeer</span></a>
             <ul class="nav_link">
                 <li><a class="active" href="index.php">Home</a></li>
-                <li><a href="#admins">Admins</a></li>
+                <li><a id="admins-menu" href="#admins">Admins</a></li>
             </ul>
             <a class="nav_signin" href="#signin">Sign in <span aria-hidden="true">→</span></a>
         </nav>
@@ -55,7 +55,7 @@ unset($_SESSION['login_error']);
             <div class="panel_footer"><span><i class="status_dot"></i> All systems operational</span><span>FundPeer / 01</span></div>
         </section>
 
-        <section class="signin_card" id="admins" aria-labelledby="admins-title">
+        <section class="signin_card" id="admins" aria-labelledby="admins-title" hidden>
             <div class="signin_intro"><span class="signin_icon" aria-hidden="true">⌂</span><div><h2 id="admins-title">Admins</h2><p>Administrator contact information.</p></div></div>
             <?php
             require_once __DIR__ . '/DBconnect.php';
@@ -97,5 +97,16 @@ unset($_SESSION['login_error']);
             <p class="signup_prompt"><a href="recover.php">Forgot password or user ID?</a></p>
         </section>
     </main>
+    <script>
+        const adminsSection = document.getElementById('admins');
+        const adminsMenu = document.getElementById('admins-menu');
+        const signinSection = document.getElementById('signin');
+        const showAdmins = () => {
+            adminsSection.hidden = false;
+            signinSection.hidden = true;
+        };
+        adminsMenu.addEventListener('click', showAdmins);
+        if (window.location.hash === '#admins') showAdmins();
+    </script>
 </body>
 </html>

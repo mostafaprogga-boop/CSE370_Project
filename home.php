@@ -11,7 +11,7 @@ $accountType = $_SESSION['account_type'] === 'admin' ? 'Administrator' : 'End us
 $adminPost = null;
 if ($_SESSION['account_type'] === 'admin') {
     require __DIR__ . '/DBconnect.php';
-    $stmt = $conn->prepare('SELECT `Post` FROM `Admin` WHERE `ID` = ?');
+    $stmt = $conn->prepare('SELECT `post` FROM `Admin` WHERE `ID` = ?');
     if ($stmt) {
         $stmt->bind_param('i', $userId);
         $stmt->execute();
