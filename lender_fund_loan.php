@@ -1,4 +1,5 @@
 <?php
+session_start();
 require_once "DBconnect.php";
 
 // Replace with your actual logged-in lender session check
@@ -13,6 +14,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if ($funded_amount <= 0) {
         $message = "Funding amount must be greater than 0.";
     } else {
+        $loan_check = $conn->prepare("SELECT LoanID FROM Loan WHERE LoanID = ? AND is_void = 0");
+        if (!$loan_check) {
+            $message = "Loan monitoring schema is not installed. An administrator must apply loan_monitor_schema.sql.";
+        } else {
+            $loan_check->bind_param("i", $loan_id);
+            $loan_check->execute();
+            $loan_check->store_result();
+            $loan_is_active = $loan_check->num_rows > 0;
+            $loan_check->close();
+            if (!$loan_is_active) {
+                $message = "This loan is null and void or does not exist, so it cannot be funded.";
+            }
+        }
+        if ($message === "") {
         $conn->begin_transaction();
         try {
             $stmt1 = $conn->prepare("
@@ -48,6 +63,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $conn->rollback();
             $message = "Funding failed: " . $e->getMessage();
         }
+        }
     }
 }
 
@@ -58,7 +74,7 @@ $approved = $conn->query("
     ORDER BY due_date ASC
 ");
 
-$loans = $conn->query("SELECT loan_id FROM Loan ORDER BY loan_id DESC");
+$loans = $conn->query("SELECT LoanID FROM Loan WHERE is_void = 0 ORDER BY LoanID DESC");
 $loan_options = $loans->fetch_all(MYSQLI_ASSOC);
 
 $totals = $conn->prepare("
@@ -97,7 +113,7 @@ $total_funded = $totals->get_result()->fetch_assoc()['total_funded'];
                     <select name="loan_id" required>
                         <option value="">Select Loan ID</option>
                         <?php foreach ($loan_options as $l): ?>
-                            <option value="<?= $l['loan_id'] ?>">Loan #<?= $l['loan_id'] ?></option>
+                            <option value="<?= $l['LoanID'] ?>">Loan #<?= $l['LoanID'] ?></option>
                         <?php endforeach; ?>
                     </select>
                     <input type="number" step="0.01" name="funded_amount" placeholder="Amount" required>
