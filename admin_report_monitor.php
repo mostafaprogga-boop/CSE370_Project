@@ -21,14 +21,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $status = is_string($_POST['status'] ?? null) ? trim($_POST['status']) : '';
     if (!is_string($token) || !hash_equals($_SESSION['report_token'], $token)
         || $reportId === false || $reportId === null || !$transId
-        || $status === '' || mb_strlen($status, 'UTF-8') > 30) {
+        || !in_array($status, ['Active', 'Paid', 'Cancelled'], true)) {
         http_response_code(400);
-        exit('Invalid report update. Status must contain 1–30 characters.');
+        exit('Invalid report update. Status must be Active, Paid or Cancelled.');
     }
 
     try {
-        $stmt = $conn->prepare('UPDATE Report SET status = ? WHERE ReportId = ? AND report_TransId = ?');
-        $stmt->bind_param('sii', $status, $reportId, $transId);
+        // A report for a deleted loan can only be Cancelled.
+        $stmt = $conn->prepare("UPDATE Report SET status = ? WHERE ReportId = ? AND report_TransId = ? AND (? = 'Cancelled' OR EXISTS (SELECT 1 FROM Loan WHERE Loan.loanID = Report.generates_loanID))");
+        $stmt->bind_param('siis', $status, $reportId, $transId, $status);
         $stmt->execute();
         $_SESSION['report_message'] = $stmt->affected_rows > 0 ? 'Report status updated.' : 'No change made. The report may already have that status or no longer exist.';
         $stmt->close();
@@ -84,7 +85,11 @@ $conn->close();
                         <input type="hidden" name="token" value="<?= report_escape($_SESSION['report_token']) ?>">
                         <input type="hidden" name="report_id" value="<?= report_escape($report['ReportId']) ?>">
                         <input type="hidden" name="trans_id" value="<?= report_escape($report['report_TransId']) ?>">
-                        <input name="status" aria-label="Status for report <?= report_escape($report['ReportId']) ?>, application <?= report_escape($report['report_TransId']) ?>" value="<?= report_escape($report['status']) ?>" maxlength="30" required>
+                        <select name="status" aria-label="Status for report <?= report_escape($report['ReportId']) ?>, application <?= report_escape($report['report_TransId']) ?>">
+                            <?php foreach (['Active', 'Paid', 'Cancelled'] as $option): ?>
+                                <option<?= $report['status'] === $option ? ' selected' : '' ?>><?= $option ?></option>
+                            <?php endforeach; ?>
+                        </select>
                         <button type="submit">Save</button>
                     </form>
                 </td>

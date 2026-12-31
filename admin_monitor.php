@@ -74,16 +74,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $delete = $conn->prepare('DELETE FROM End_User WHERE ID = ?');
             $delete->bind_param('i', $uid);
             $delete->execute();
-            $deleted = $delete->affected_rows > 0;
+            $_SESSION['monitor_message'] = $delete->affected_rows > 0
+                ? 'End user account deleted.' : 'End user account not found.';
             $delete->close();
-            $_SESSION['monitor_message'] = $deleted ? 'End user account deleted.' : 'End user account not found.';
-            header('Location: admin_monitor.php');
-            exit;
         } catch (mysqli_sql_exception $e) {
             $_SESSION['monitor_message'] = $e->getCode() === 1451
-                ? 'This account cannot be deleted because other records still reference it.'
+                ? 'This account is referenced by other records and cannot be deleted.'
                 : 'Could not delete the account.';
         }
+        header('Location: admin_monitor.php');
+        exit;
     } elseif ($action === 'monitor') {
         $exists = stmt_rows($conn, 'SELECT ID FROM End_User WHERE ID = ?', 'i', $uid);
         if ($exists) {
@@ -134,31 +134,36 @@ unset($_SESSION['monitor_message']);
     $users = stmt_rows($conn, "
         SELECT u.ID, u.email, u.phone, u.Balance, u.is_lender, u.is_borrower,
                (SELECT COUNT(*) FROM Schedule s
-                WHERE s.UserID = u.ID AND s.dead_line < CURDATE() AND s.Due_payment > 0) AS overdue_payments,
+                WHERE s.UserID = u.ID AND s.did_borrow = 1 AND s.dead_line < CURDATE() AND s.Due_payment > 0) AS overdue_payments,
                EXISTS (SELECT 1 FROM Monitors m WHERE m.user_id = u.ID AND m.Admin_id = ?) AS monitored_by_you
         FROM End_User u
         ORDER BY overdue_payments DESC, u.ID
     ", 'i', $admin);
-    render_table(array_map(static function (array $user): array {
-        return [
-            'ID' => (int) $user['ID'],
-            'Email' => $user['email'], 'Phone' => $user['phone'], 'Balance' => $user['Balance'],
-            'Lender' => (int) $user['is_lender'] ? 'Yes' : 'No',
-            'Borrower' => (int) $user['is_borrower'] ? 'Yes' : 'No',
-            'Overdue payments' => $user['overdue_payments'],
-            'Monitoring' => (int) $user['monitored_by_you'] ? 'Assigned to you' : 'Unassigned',
-        ];
-    }, $users));
     ?>
-    <?php if ($users): ?>
-        <script>
-        // Render the account ID links without trusting database text as markup.
-        document.querySelectorAll('tbody tr').forEach(row => {
-            const idCell = row.cells[0];
-            const id = idCell.textContent;
-            idCell.replaceChildren(Object.assign(document.createElement('a'), { href: 'admin_monitor.php?id=' + encodeURIComponent(id), textContent: id }));
-        });
-        </script>
+    <?php if (!$users): ?>
+        <p>No records.</p>
+    <?php else: ?>
+        <div class="scroll"><table>
+            <thead><tr><th>ID</th><th>Email</th><th>Phone</th><th>Balance</th><th>Lender</th><th>Borrower</th><th>Overdue payments</th><th>Monitoring</th><th>Actions</th></tr></thead>
+            <tbody>
+            <?php foreach ($users as $user): ?>
+                <tr>
+                    <td><?= (int) $user['ID'] ?></td>
+                    <td><?= h($user['email']) ?></td>
+                    <td><?= h($user['phone']) ?></td>
+                    <td><?= h($user['Balance']) ?></td>
+                    <td><?= (int) $user['is_lender'] ? 'Yes' : 'No' ?></td>
+                    <td><?= (int) $user['is_borrower'] ? 'Yes' : 'No' ?></td>
+                    <td><?= h($user['overdue_payments']) ?></td>
+                    <td><?= (int) $user['monitored_by_you'] ? 'Assigned to you' : 'Unassigned' ?></td>
+                    <td>
+                        <a href="admin_monitor.php?id=<?= (int) $user['ID'] ?>">View profile</a> ·
+                        <a href="admin_monitor.php?id=<?= (int) $user['ID'] ?>#delete">Delete</a>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table></div>
     <?php endif; ?>
 <?php else: ?>
     <?php
@@ -174,8 +179,8 @@ unset($_SESSION['monitor_message']);
     <h1>End user #<?= h($user['ID']) ?></h1>
     <p>Email: <?= h($user['email']) ?> · Phone: <?= h($user['phone']) ?> · Date of birth: <?= h($user['Data_of_Birth']) ?> · NID: <?= h($user['NID']) ?></p>
     <p>Balance: <?= h($user['Balance']) ?> · Lender: <?= (int) $user['is_lender'] ? 'Yes' : 'No' ?> · Borrower: <?= (int) $user['is_borrower'] ? 'Yes' : 'No' ?></p>
-    <h2>Delete account</h2>
-    <p>Deletion is permanent. Related records configured for cascading deletion may also be removed. Referenced loans, funds or reports can prevent deletion.</p>
+    <h2 id="delete">Delete account</h2>
+    <p>Deletion is permanent. Related records may be deleted through database cascades. Other references may prevent deletion.</p>
     <form method="post">
         <input type="hidden" name="token" value="<?= h($_SESSION['monitor_token']) ?>">
         <input type="hidden" name="user_id" value="<?= h($id) ?>">

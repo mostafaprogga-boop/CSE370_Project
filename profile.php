@@ -68,13 +68,13 @@ function profile_escape($value): string { return htmlspecialchars((string) $valu
     <p><?= $isAdmin ? 'Administrator ID: A-' : 'End user ID: U-' ?><?= $userId ?></p>
     <?php if ($isAdmin): ?>
         <p>Job position: <?= profile_escape(trim((string) $user['post']) !== '' ? $user['post'] : 'Not specified') ?></p>
-        <p><a href="admin_loan_monitor.php">Loan monitoring</a> · <a href="admin_report_monitor.php">Report monitoring</a></p>
+        <p><a href="admin_monitor.php">Account monitoring</a> · <a href="admin_check_applications.php">Applications</a> · <a href="admin_loan_monitor.php">Loan monitoring</a> · <a href="admin_report_monitor.php">Report monitoring</a></p>
     <?php else: ?>
         <p>Balance: <?= profile_escape($user['Balance']) ?></p>
         <p>Roles: <?= (int) $user['is_borrower'] ? 'Borrower ' : '' ?><?= (int) $user['is_lender'] ? 'Lender' : '' ?></p>
         <p><a href="schedule.php">Schedules</a></p>
         <?php if ((int) $user['is_borrower']): ?><p><a href="loan_application.php">Apply for a loan</a> · <a href="history.php?type=borrowing">Borrowing history</a></p><?php endif; ?>
-        <?php if ((int) $user['is_lender']): ?><p><a href="history.php?type=lending">Lending history</a></p><?php endif; ?>
+        <?php if ((int) $user['is_lender']): ?><p><a href="history.php?type=lending">Lending history</a> · <a href="lender_fund_loan.php">Funding requests</a></p><?php endif; ?>
     <?php endif; ?>
     <?php if ($message): ?><p role="status"><?= profile_escape($message) ?></p><?php endif; ?>
     <?php if ($error): ?><p role="alert"><?= profile_escape($error) ?></p><?php endif; ?>
@@ -86,5 +86,9 @@ function profile_escape($value): string { return htmlspecialchars((string) $valu
         <label for="nid">NID</label><input id="nid" name="nid" maxlength="20" required value="<?= profile_escape($user['NID']) ?>">
         <label for="password">New password (leave blank to keep current)</label><input id="password" name="password" type="password" autocomplete="new-password">
         <button class="signin_button" type="submit">Save profile</button>
+    </form>
+    <form class="stacked_form" method="post" action="logout.php">
+        <input type="hidden" name="token" value="<?= profile_escape($_SESSION['profile_token']) ?>">
+        <button class="signin_button" type="submit">Log out</button>
     </form>
 </section></main></body></html>

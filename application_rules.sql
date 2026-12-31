@@ -1,0 +1,2 @@
+-- Not needed: do not run. lending_system.sql already has the required
+-- Application primary key (TransID, applicantID). This file can be deleted.

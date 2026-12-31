@@ -14,7 +14,53 @@ function h($value): string
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-$error = '';
+// Run one prepared statement and return its first row, if it has a result.
+function run(mysqli $conn, string $sql, string $types, ...$values): ?array
+{
+    $stmt = $conn->prepare($sql);
+    $stmt->bind_param($types, ...$values);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $row = $result ? $result->fetch_assoc() : null;
+    $stmt->close();
+    return $row;
+}
+
+// Delete a loan and reverse the money it moved. Returns a message for the admin.
+function void_loan(mysqli $conn, int $loanId, int $adminId): string
+{
+    $loan = run($conn, 'SELECT l.lenderID, f.ApplicationID FROM Loan l
+        LEFT JOIN Funds f ON f.LoanId = l.loanID AND f.LenderID = l.lenderID
+        WHERE l.loanID = ? AND EXISTS (SELECT 1 FROM Looks_After la WHERE la.Loan_ID = l.loanID AND la.Admin_id = ?)
+        FOR UPDATE', 'ii', $loanId, $adminId);
+    if (!$loan) {
+        return 'You can only void an existing loan that you are looking after.';
+    }
+    if (run($conn, "SELECT ReportId FROM Report WHERE generates_loanID = ? AND status = 'Paid' LIMIT 1", 'i', $loanId)) {
+        return 'A paid loan cannot be voided.';
+    }
+
+    $lenderId = (int) $loan['lenderID'];
+    if ($loan['ApplicationID'] !== null) {
+        $transId = (int) $loan['ApplicationID'];
+        $application = run($conn, 'SELECT applicantID FROM Application WHERE TransID = ? FOR UPDATE', 'i', $transId);
+        $share = run($conn, 'SELECT Due_payment FROM Schedule WHERE UserID = ? AND transID = ? AND did_lend = 1 FOR UPDATE', 'ii', $lenderId, $transId);
+        if ($application && $share) {
+            // Return the outstanding amount from the borrower to the lender.
+            $amount = $share['Due_payment'];
+            run($conn, 'UPDATE End_User SET Balance = Balance - ? WHERE ID = ?', 'si', $amount, (int) $application['applicantID']);
+            run($conn, 'UPDATE End_User SET Balance = Balance + ? WHERE ID = ?', 'si', $amount, $lenderId);
+        }
+        run($conn, 'DELETE FROM Schedule WHERE UserID = ? AND transID = ? AND did_lend = 1', 'ii', $lenderId, $transId);
+        run($conn, 'DELETE FROM Lending_history WHERE user_id = ? AND lender_transId = ?', 'ii', $lenderId, $transId);
+        run($conn, 'DELETE FROM Funds WHERE LoanId = ? AND LenderID = ?', 'ii', $loanId, $lenderId);
+    }
+    // The report stays as a record. Looks_After rows are removed by cascade.
+    run($conn, "UPDATE Report SET status = 'Cancelled' WHERE generates_loanID = ?", 'i', $loanId);
+    run($conn, 'DELETE FROM Loan WHERE loanID = ?', 'i', $loanId);
+    return "Loan #$loanId was voided and deleted.";
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $token = $_POST['token'] ?? '';
     $loanId = filter_input(INPUT_POST, 'loan_id', FILTER_VALIDATE_INT);
@@ -24,57 +70,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit('Invalid request.');
     }
 
-    if ($action === 'monitor') {
-        $stmt = $conn->prepare('INSERT IGNORE INTO Looks_After (Loan_ID, Admin_id) SELECT LoanID, ? FROM Loan WHERE LoanID = ?');
-        if ($stmt) {
-            $stmt->bind_param('ii', $adminId, $loanId);
-            $stmt->execute();
-            $stmt->close();
+    try {
+        if ($action === 'monitor') {
+            run($conn, 'INSERT IGNORE INTO Looks_After (Loan_ID, Admin_id) SELECT loanID, ? FROM Loan WHERE loanID = ?', 'ii', $adminId, $loanId);
+            $_SESSION['loan_monitor_message'] = "You are now looking after loan #$loanId.";
+        } elseif ($action === 'void') {
+            $conn->begin_transaction();
+            $_SESSION['loan_monitor_message'] = void_loan($conn, $loanId, $adminId);
+            $conn->commit();
         }
-    } elseif ($action === 'void') {
-        // A loan can only be voided by an admin who is assigned to look after it.
-        $stmt = $conn->prepare('UPDATE Loan SET is_void = 1 WHERE LoanID = ? AND EXISTS (SELECT 1 FROM Looks_After WHERE Loan_ID = ? AND Admin_id = ?)');
-        if ($stmt) {
-            $stmt->bind_param('iii', $loanId, $loanId, $adminId);
-            $stmt->execute();
-            if ($stmt->affected_rows < 1) {
-                $error = 'Assign this loan to your monitoring list before voiding it, or it may already be void.';
-            }
-            $stmt->close();
-        } else {
-            $error = 'Could not update the loan. Confirm the schema migration has been applied.';
-        }
+    } catch (mysqli_sql_exception $e) {
+        $conn->rollback();
+        $_SESSION['loan_monitor_message'] = 'Could not update the loan. Please try again.';
     }
+    header('Location: admin_loan_monitor.php');
+    exit;
 }
 
-$loans = [];
-$query = $conn->prepare("
-    SELECT l.LoanID, l.interest_rate, l.interest_type, l.LenderID, l.is_void,
-           lender.email AS lender_email,
-           COALESCE(activity.application_ids, '') AS application_ids,
-           COALESCE(activity.funding_rows, 0) AS funding_rows,
-           EXISTS (SELECT 1 FROM Looks_After la WHERE la.Loan_ID = l.LoanID AND la.Admin_id = ?) AS monitored_by_you
+$message = $_SESSION['loan_monitor_message'] ?? '';
+unset($_SESSION['loan_monitor_message']);
+
+$stmt = $conn->prepare('
+    SELECT l.loanID, l.lenderID, l.interest_rate, l.interest_type,
+           (SELECT GROUP_CONCAT(f.ApplicationID) FROM Funds f WHERE f.LoanId = l.loanID) AS application_id,
+           (SELECT r.status FROM Report r WHERE r.generates_loanID = l.loanID LIMIT 1) AS status,
+           (SELECT GROUP_CONCAT(la.Admin_id ORDER BY la.Admin_id SEPARATOR \', \') FROM Looks_After la WHERE la.Loan_ID = l.loanID) AS admins,
+           EXISTS (SELECT 1 FROM Looks_After la WHERE la.Loan_ID = l.loanID AND la.Admin_id = ?) AS mine
     FROM Loan l
-    LEFT JOIN End_User lender ON lender.ID = l.LenderID
-    LEFT JOIN (
-        SELECT f.LoanId, GROUP_CONCAT(DISTINCT f.ApplicationID ORDER BY f.ApplicationID SEPARATOR ', ') AS application_ids,
-               COUNT(*) AS funding_rows
-        FROM Funds f
-        GROUP BY f.LoanId
-    ) activity ON activity.LoanId = l.LoanID
-    ORDER BY l.LoanID DESC
-");
-if (!$query) {
-    http_response_code(500);
-    exit('Could not load loans. Confirm loan_monitor_schema.sql has been applied and the database matches the provided schema.');
-}
-$query->bind_param('i', $adminId);
-$query->execute();
-$result = $query->get_result();
-if ($result) {
-    $loans = $result->fetch_all(MYSQLI_ASSOC);
-}
-$query->close();
+    ORDER BY l.loanID DESC');
+$stmt->bind_param('i', $adminId);
+$stmt->execute();
+$loans = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$stmt->close();
 $conn->close();
 ?>
 <!DOCTYPE html>
@@ -87,49 +114,40 @@ $conn->close();
         body { font-family: system-ui, sans-serif; max-width: 1100px; margin: 2rem auto; padding: 0 1rem; color: #20242a; }
         .scroll { overflow-x: auto; }
         table { border-collapse: collapse; width: 100%; }
-        th, td { border-bottom: 1px solid #d8dce2; padding: .55rem; text-align: left; vertical-align: top; }
+        th, td { border-bottom: 1px solid #d8dce2; padding: .55rem; text-align: left; }
         th { background: #f4f6f8; }
-        form { display: inline; }
-        button { padding: .4rem .6rem; cursor: pointer; }
-        .void { color: #a32121; font-weight: 600; }
-        .error { color: #a32121; }
     </style>
 </head>
 <body>
-    <p><a href="home.php">Home</a></p>
+    <p><a href="home.php">Home</a> · <a href="loans.php">Loans and interest</a></p>
     <h1>Loan monitoring</h1>
-    <p>Assign loans to your oversight list. Only an admin assigned to a loan can void it.</p>
-    <?php if ($error !== ''): ?><p class="error" role="alert"><?= h($error) ?></p><?php endif; ?>
+    <p>Only an admin looking after a loan can void it.</p>
+    <?php if ($message !== ''): ?><p role="status"><?= h($message) ?></p><?php endif; ?>
     <?php if (!$loans): ?>
         <p>No loans found.</p>
     <?php else: ?>
     <div class="scroll"><table>
-        <thead><tr><th>Loan ID</th><th>Lender</th><th>Rate</th><th>Type</th><th>Applications</th><th>Funding records</th><th>Status</th><th>Your oversight</th><th>Action</th></tr></thead>
+        <thead><tr><th>Loan ID</th><th>Lender ID</th><th>Application</th><th>Rate</th><th>Type</th><th>Status</th><th>Looked after by</th><th>Action</th></tr></thead>
         <tbody>
         <?php foreach ($loans as $loan): ?>
             <tr>
-                <td><?= h($loan['LoanID']) ?></td>
-                <td><?= h($loan['LenderID']) ?><?= $loan['lender_email'] !== null ? ' · ' . h($loan['lender_email']) : '' ?></td>
+                <td><?= h($loan['loanID']) ?></td>
+                <td><?= h($loan['lenderID']) ?></td>
+                <td><?= h($loan['application_id'] ?? '—') ?></td>
                 <td><?= h($loan['interest_rate']) ?>%</td>
                 <td><?= h($loan['interest_type']) ?></td>
-                <td><?= h($loan['application_ids'] !== '' ? $loan['application_ids'] : '—') ?></td>
-                <td><?= h($loan['funding_rows']) ?></td>
-                <td class="<?= (int) $loan['is_void'] === 1 ? 'void' : '' ?>"><?= (int) $loan['is_void'] === 1 ? 'Null and void' : 'Active' ?></td>
-                <td><?= (int) $loan['monitored_by_you'] === 1 ? 'Assigned to you' : 'Not assigned' ?></td>
+                <td><?= h($loan['status'] ?? 'No report') ?></td>
+                <td><?= h($loan['admins'] !== null ? 'Admin ' . $loan['admins'] : 'Nobody yet') ?></td>
                 <td>
-                    <?php if (!(int) $loan['monitored_by_you']): ?>
                     <form method="post">
                         <input type="hidden" name="token" value="<?= h($_SESSION['loan_monitor_token']) ?>">
-                        <input type="hidden" name="loan_id" value="<?= h($loan['LoanID']) ?>">
-                        <button name="action" value="monitor">Look after loan</button>
+                        <input type="hidden" name="loan_id" value="<?= (int) $loan['loanID'] ?>">
+                        <?php if (!(int) $loan['mine']): ?>
+                            <button name="action" value="monitor">Look after loan</button>
+                        <?php elseif ($loan['status'] !== 'Paid'): ?>
+                            <button name="action" value="void" onclick="return confirm('Void and permanently delete loan #<?= (int) $loan['loanID'] ?>?')">Make null and void</button>
+                        <?php else: ?>—<?php endif; ?>
                     </form>
-                    <?php elseif (!(int) $loan['is_void']): ?>
-                    <form method="post" onsubmit="return confirm('Mark loan #<?= (int) $loan['LoanID'] ?> as null and void? This cannot be undone here.');">
-                        <input type="hidden" name="token" value="<?= h($_SESSION['loan_monitor_token']) ?>">
-                        <input type="hidden" name="loan_id" value="<?= h($loan['LoanID']) ?>">
-                        <button name="action" value="void">Make null and void</button>
-                    </form>
-                    <?php else: ?>—<?php endif; ?>
                 </td>
             </tr>
         <?php endforeach; ?>

@@ -1,3 +1,1 @@
--- Run once before using admin_loan_monitor.php.
-ALTER TABLE Loan
-    ADD COLUMN is_void TINYINT(1) NOT NULL DEFAULT 0;
+-- No longer used: voiding now deletes the loan. This file can be deleted.

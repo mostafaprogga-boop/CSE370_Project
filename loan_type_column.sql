@@ -1,0 +1,3 @@
+-- No longer used. This file can be deleted.
+-- Only if you already ran the earlier version, run this statement once:
+-- ALTER TABLE loan DROP COLUMN loan_type;

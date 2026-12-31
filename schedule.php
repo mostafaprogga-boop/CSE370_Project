@@ -53,6 +53,8 @@ while ($scheduleStmt->fetch()) {
     ];
 }
 $scheduleStmt->close();
+require_once __DIR__ . '/funding_helpers.php';
+$loanRows = loan_rows($conn, $userId);
 $conn->close();
 ?>
 <!DOCTYPE html>
@@ -79,6 +81,8 @@ $conn->close();
             <?php endforeach; endif; ?>
             </tbody>
         </table></div>
+        <h2>Your loans</h2>
+        <?php render_loan_table($loanRows); ?>
     </section></main>
 </body>
 </html>
