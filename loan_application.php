@@ -54,10 +54,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
                 $stmt->execute();
                 $transactionId = $conn->insert_id;
-                $history = $conn->prepare('INSERT INTO Borrowing_history (user_id, borrower_transId) VALUES (?, ?)');
-                $history->bind_param('ii', $userId, $transactionId);
-                $history->execute();
-                $history->close();
                 $conn->commit();
                 $_SESSION['loan_application_success'] = 'Application submitted. Transaction ID: ' . $transactionId . '.';
                 $stmt->close();
@@ -96,21 +92,17 @@ function h($value): string
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Apply for a loan | FundPeer</title>
-    <link rel="stylesheet" href="css/style.css">
-    <style>
-        .application_table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
-        .application_table th, .application_table td { padding: .7rem; text-align: left; border-bottom: 1px solid #d8dce2; }
-        .application_table th { background: #f4f6f8; }
-        .table_wrap { overflow-x: auto; }
-        .form_message { padding: .75rem; }
-    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=<?= filemtime(__DIR__ . '/css/style.css') ?>">
 </head>
 <body class="home_page">
     <header class="site_header"><nav class="site_nav" aria-label="Main navigation">
         <a class="brand" href="home.php"><span class="brand_mark">F</span><span>FundPeer</span></a>
         <ul class="nav_link"><li><a href="home.php">Home</a></li><li><a href="profile.php">Profile</a></li></ul>
     </nav></header>
-    <main class="landing_main"><section class="signin_card">
+    <main class="landing_main app_main"><section class="signin_card card_wide">
         <div class="signin_intro"><span class="signin_icon" aria-hidden="true">+</span><div><h1>Apply for a loan</h1><p>Enter the amount you need and the payment due date.</p></div></div>
         <?php if ($success !== ''): ?><p class="form_message" role="status"><?= h($success) ?></p><?php endif; ?>
         <?php if ($error !== ''): ?><p class="form_message" role="alert"><?= h($error) ?></p><?php endif; ?>

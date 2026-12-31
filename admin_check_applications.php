@@ -91,16 +91,25 @@ $pending = $conn->query('SELECT TransID, applicantID, loan_amount, Due_date FROM
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Check applications | FundPeer</title>
-    <style>
-        body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
-        .scroll { overflow-x: auto; }
-        table { border-collapse: collapse; width: 100%; }
-        th, td { border-bottom: 1px solid #d8dce2; padding: .55rem; text-align: left; }
-    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=<?= filemtime(__DIR__ . '/css/style.css') ?>">
 </head>
-<body>
-    <p><a href="home.php">Home</a></p>
-    <h1>Pending loan applications</h1>
+<body class="home_page">
+    <header class="site_header"><nav class="site_nav" aria-label="Main navigation">
+        <a class="brand" href="home.php"><span class="brand_mark">F</span><span>FundPeer</span></a>
+        <ul class="nav_link">
+            <li><a href="home.php">Home</a></li>
+            <li><a href="admin_monitor.php">Account monitoring</a></li>
+            <li><a class="active" href="admin_check_applications.php">Applications</a></li>
+            <li><a href="admin_loan_monitor.php">Loan monitoring</a></li>
+            <li><a href="admin_report_monitor.php">Report monitoring</a></li>
+            <li><a href="profile.php">Profile</a></li>
+        </ul>
+    </nav></header>
+    <main class="landing_main app_main"><section class="signin_card card_wide">
+    <div class="signin_intro"><span class="signin_icon" aria-hidden="true">✓</span><div><h1>Pending loan applications</h1><p>Review amounts, adjust due dates, and approve or reject requests.</p></div></div>
     <?php if ($message): ?><p role="status"><?= h($message) ?></p><?php endif; ?>
     <?php if (!$pending): ?>
         <p>No pending applications.</p>
@@ -126,5 +135,6 @@ $pending = $conn->query('SELECT TransID, applicantID, loan_amount, Due_date FROM
         <?php endforeach; ?>
     </table></div>
     <?php endif; ?>
+    </section></main>
 </body>
 </html>

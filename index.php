@@ -13,7 +13,7 @@ unset($_SESSION['login_error']);
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=<?= filemtime(__DIR__ . '/css/style.css') ?>">
 </head>
 <body class="home_page">
     <!-- Menu section -->
@@ -35,7 +35,6 @@ unset($_SESSION['login_error']);
             <p class="hero_description">A clear, connected way to bring borrowers and lenders together. Track applications, funding, and repayments in one trusted place.</p>
             <div class="hero_actions">
                 <a class="primary_action" href="#signin">Get started <span aria-hidden="true">→</span></a>
-                <a class="text_action" href="#lenders">Explore lending</a>
             </div>
             <div class="trust_note"><span aria-hidden="true">✳</span> Built for people. Backed by transparency.</div>
         </section>
@@ -55,7 +54,7 @@ unset($_SESSION['login_error']);
             <div class="panel_footer"><span><i class="status_dot"></i> All systems operational</span><span>FundPeer / 01</span></div>
         </section>
 
-        <section class="signin_card" id="admins" aria-labelledby="admins-title" hidden>
+        <section class="signin_card card_medium" id="admins" aria-labelledby="admins-title" hidden>
             <div class="signin_intro"><span class="signin_icon" aria-hidden="true">⌂</span><div><h2 id="admins-title">Admins</h2><p>Administrator contact information.</p></div></div>
             <?php
             require_once __DIR__ . '/DBconnect.php';

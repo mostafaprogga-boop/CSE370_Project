@@ -55,10 +55,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Create account | FundPeer</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=<?= filemtime(__DIR__ . '/css/style.css') ?>">
 </head>
 <body class="home_page">
-    <main class="landing_main">
+    <main class="landing_main app_main">
         <section class="signin_card">
             <?php if ($createdUserId !== null): ?>
                 <div class="signin_intro"><span class="signin_icon" aria-hidden="true">✓</span><div><h1>Account created</h1><p>Your End user ID is U-<?php echo (int) $createdUserId; ?>. Select End user and enter the numeric ID to sign in.</p></div></div>

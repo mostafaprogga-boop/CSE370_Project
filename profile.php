@@ -60,21 +60,32 @@ unset($_SESSION['profile_message']);
 function profile_escape($value): string { return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 ?>
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Profile | FundPeer</title><link rel="stylesheet" href="css/style.css"></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Profile | FundPeer</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css?v=<?= filemtime(__DIR__ . '/css/style.css') ?>"></head>
 <body class="home_page">
 <header class="site_header"><nav class="site_nav" aria-label="Main navigation"><a class="brand" href="home.php"><span class="brand_mark">F</span><span>FundPeer</span></a><ul class="nav_link"><li><a href="home.php">Home</a></li><li><a class="active" href="profile.php">Profile</a></li></ul></nav></header>
-<main class="landing_main"><section class="signin_card">
-    <h1>Your profile</h1>
-    <p><?= $isAdmin ? 'Administrator ID: A-' : 'End user ID: U-' ?><?= $userId ?></p>
+<main class="landing_main app_main"><section class="signin_card card_medium">
+    <div class="signin_intro"><span class="signin_icon" aria-hidden="true">◉</span><div><h1>Your profile</h1><p><?= $isAdmin ? 'Administrator ID: A-' : 'End user ID: U-' ?><?= $userId ?></p></div></div>
     <?php if ($isAdmin): ?>
-        <p>Job position: <?= profile_escape(trim((string) $user['post']) !== '' ? $user['post'] : 'Not specified') ?></p>
-        <p><a href="admin_monitor.php">Account monitoring</a> · <a href="admin_check_applications.php">Applications</a> · <a href="admin_loan_monitor.php">Loan monitoring</a> · <a href="admin_report_monitor.php">Report monitoring</a></p>
+        <div class="stat_strip">
+            <div class="stat_chip"><span>Role</span><strong>Administrator</strong></div>
+            <div class="stat_chip"><span>Job position</span><strong><?= profile_escape(trim((string) $user['post']) !== '' ? $user['post'] : 'Not specified') ?></strong></div>
+        </div>
+        <div class="action_links">
+            <a href="admin_monitor.php">Account monitoring</a>
+            <a href="admin_check_applications.php">Applications</a>
+            <a href="admin_loan_monitor.php">Loan monitoring</a>
+            <a href="admin_report_monitor.php">Report monitoring</a>
+        </div>
     <?php else: ?>
-        <p>Balance: <?= profile_escape($user['Balance']) ?></p>
-        <p>Roles: <?= (int) $user['is_borrower'] ? 'Borrower ' : '' ?><?= (int) $user['is_lender'] ? 'Lender' : '' ?></p>
-        <p><a href="schedule.php">Schedules</a></p>
-        <?php if ((int) $user['is_borrower']): ?><p><a href="loan_application.php">Apply for a loan</a> · <a href="history.php?type=borrowing">Borrowing history</a></p><?php endif; ?>
-        <?php if ((int) $user['is_lender']): ?><p><a href="history.php?type=lending">Lending history</a> · <a href="lender_fund_loan.php">Funding requests</a></p><?php endif; ?>
+        <div class="stat_strip">
+            <div class="stat_chip"><span>Balance</span><strong>৳<?= profile_escape($user['Balance']) ?></strong></div>
+            <div class="stat_chip"><span>Roles</span><strong><?= trim(((int) $user['is_borrower'] ? 'Borrower ' : '') . ((int) $user['is_lender'] ? 'Lender' : '')) ?></strong></div>
+        </div>
+        <div class="action_links">
+            <a href="schedule.php">Schedules</a>
+            <?php if ((int) $user['is_borrower']): ?><a href="loan_application.php">Apply for a loan</a><a href="history.php?type=borrowing">Borrowing history</a><?php endif; ?>
+            <?php if ((int) $user['is_lender']): ?><a href="history.php?type=lending">Lending history</a><a href="lender_fund_loan.php">Funding requests</a><?php endif; ?>
+        </div>
     <?php endif; ?>
     <?php if ($message): ?><p role="status"><?= profile_escape($message) ?></p><?php endif; ?>
     <?php if ($error): ?><p role="alert"><?= profile_escape($error) ?></p><?php endif; ?>
@@ -89,6 +100,6 @@ function profile_escape($value): string { return htmlspecialchars((string) $valu
     </form>
     <form class="stacked_form" method="post" action="logout.php">
         <input type="hidden" name="token" value="<?= profile_escape($_SESSION['profile_token']) ?>">
-        <button class="signin_button" type="submit">Log out</button>
+        <button class="signin_button btn_logout" type="submit">Log out</button>
     </form>
 </section></main></body></html>

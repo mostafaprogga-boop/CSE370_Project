@@ -35,7 +35,10 @@ if ($_SESSION['account_type'] === 'admin') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Home | FundPeer</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=<?= filemtime(__DIR__ . '/css/style.css') ?>">
 </head>
 <body class="home_page">
     <header class="site_header">
@@ -55,8 +58,8 @@ if ($_SESSION['account_type'] === 'admin') {
             </ul>
         </nav>
     </header>
-    <main class="landing_main">
-        <section class="signin_card">
+    <main class="landing_main app_main">
+        <section class="signin_card card_medium">
             <div class="signin_intro">
                 <span class="signin_icon" aria-hidden="true">✓</span>
                 <div>

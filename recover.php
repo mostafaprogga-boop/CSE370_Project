@@ -111,9 +111,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Account recovery | FundPeer</title><link rel="stylesheet" href="css/style.css"></head>
-<body class="home_page"><main class="landing_main"><section class="signin_card">
-    <h1>Account recovery</h1>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Account recovery | FundPeer</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css?v=<?= filemtime(__DIR__ . '/css/style.css') ?>"></head>
+<body class="home_page"><main class="landing_main app_main"><section class="signin_card">
+    <div class="signin_intro"><span class="signin_icon" aria-hidden="true">?</span><div><h1>Account recovery</h1><p>Verify your phone number to recover your account.</p></div></div>
     <?php if ($message !== ''): ?><p role="status"><?= recovery_escape($message) ?></p><?php endif; ?>
     <form method="post" class="recovery_form">
         <input type="hidden" name="token" value="<?= recovery_escape($_SESSION['recovery_csrf']) ?>">
@@ -131,7 +131,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <label for="confirm">Confirm password</label><input id="confirm" name="confirm" type="password" minlength="8" autocomplete="new-password" required>
             <button class="signin_button" name="action" value="reset">Set new password</button>
         <?php endif; ?>
-        <?php if ($stage === 'code' || $stage === 'reset'): ?><button name="action" value="restart" formnovalidate>Start again</button><?php endif; ?>
+        <?php if ($stage === 'code' || $stage === 'reset'): ?><button class="btn_secondary" name="action" value="restart" formnovalidate>Start again</button><?php endif; ?>
     </form>
-    <p><a href="index.php#signin">Back to sign in</a></p>
+    <p class="signup_prompt"><a href="index.php#signin">Back to sign in</a></p>
 </section></main></body></html>

@@ -1,1 +1,2 @@
--- No longer used: voiding now deletes the loan. This file can be deleted.
+-- No longer needed: voiding a loan now deletes it, so there is no is_void column.
+-- This file can be deleted.

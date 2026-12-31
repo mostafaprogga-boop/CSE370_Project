@@ -114,11 +114,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute();
             $stmt->close();
 
-            $stmt = $conn->prepare('INSERT IGNORE INTO Lending_history (user_id, lender_transId) VALUES (?, ?)');
-            $stmt->bind_param('ii', $lenderId, $applicationId);
-            $stmt->execute();
-            $stmt->close();
-
             // The report is saved in the same transaction as its loan.
             $reportId = (int) $conn->query('SELECT COALESCE(MAX(ReportId), 0) + 1 AS id FROM Report FOR UPDATE')->fetch_assoc()['id'];
             $stmt = $conn->prepare("INSERT INTO Report (ReportId, report_TransId, status, generates_loanID) VALUES (?, ?, 'Active', ?)");
@@ -159,16 +154,18 @@ $requests = open_requests($conn, $lenderId);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Funding requests | FundPeer</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=<?= filemtime(__DIR__ . '/css/style.css') ?>">
 </head>
 <body class="home_page">
     <header class="site_header"><nav class="site_nav" aria-label="Main navigation">
         <a class="brand" href="home.php"><span class="brand_mark">F</span><span>FundPeer</span></a>
         <ul class="nav_link"><li><a href="home.php">Home</a></li><li><a href="schedule.php">Schedules</a></li><li><a href="profile.php">Profile</a></li></ul>
     </nav></header>
-    <main class="landing_main"><section class="signin_card">
-        <h1>Funding requests</h1>
-        <p>Fund part or all of an approved application, or leave it for other lenders.</p>
+    <main class="landing_main app_main"><section class="signin_card card_wide">
+        <div class="signin_intro"><span class="signin_icon" aria-hidden="true">৳</span><div><h1>Funding requests</h1><p>Fund part or all of an approved application, or leave it for other lenders.</p></div></div>
         <?php if ($message): ?><p role="status"><?= h($message) ?></p><?php endif; ?>
         <?php if (!$requests): ?>
             <p>No applications need funding right now.</p>
