@@ -1,51 +1,47 @@
 <?php
+session_start();
 require_once "DBconnect.php";
 
+$lender_id = $_SESSION['user_id'] ?? 1;
 $message = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $interest_rate = (float) $_POST['interest_rate'];
-    $interest_type = $_POST['interest_type']; 
-    $loan_type     = $_POST['loan_type'];    
-
-    $is_installment = ($loan_type === 'installment') ? 1 : 0;
-    $is_lump_sum    = ($loan_type === 'lump_sum')    ? 1 : 0;
+    $interest_type = $_POST['interest_type'];
 
     $stmt = $conn->prepare("
-        INSERT INTO Loan (interest_rate, interest_type, is_installment, is_lump_sum)
-        VALUES (?, ?, ?, ?)
+        INSERT INTO Loan (interest_rate, interest_type, LenderID, is_void)
+        VALUES (?, ?, ?, 0)
     ");
-    $stmt->bind_param("dsii", $interest_rate, $interest_type, $is_installment, $is_lump_sum);
+    $stmt->bind_param("dsi", $interest_rate, $interest_type, $lender_id);
 
     if ($stmt->execute()) {
         $message = "Loan #" . $stmt->insert_id . " created successfully.";
     } else {
         $message = "Error creating loan: " . $stmt->error;
     }
+    $stmt->close();
 }
 
 $loans = $conn->query("
     SELECT
-        l.loan_id,
+        l.LoanID,
+        l.LenderID,
         COALESCE(a.loan_amount, 0) AS principal,
         l.interest_rate,
         l.interest_type,
+        l.is_void,
         CASE
             WHEN a.loan_amount IS NULL THEN 0
             WHEN l.interest_type = 'Simple'
                 THEN ROUND(a.loan_amount * (l.interest_rate / 100), 2)
             ELSE
                 ROUND(a.loan_amount * (POW(1 + (l.interest_rate / 100) / 12, 12) - 1), 2)
-        END AS interest_amount,
-        CASE
-            WHEN l.is_installment = 1 THEN 'Installment'
-            ELSE 'Lump Sum'
-        END AS loan_type
+        END AS interest_amount
     FROM Loan l
-    LEFT JOIN Funds f ON l.loan_id = f.loan_id
-    LEFT JOIN Application a ON f.application_id = a.trans_id
-    GROUP BY l.loan_id, a.loan_amount, l.interest_rate, l.interest_type, l.is_installment
-    ORDER BY l.loan_id DESC
+    LEFT JOIN Funds f ON l.LoanID = f.LoanId
+    LEFT JOIN Application a ON f.ApplicationID = a.TransID
+    ORDER BY l.LoanID DESC
 ");
 ?>
 
@@ -68,11 +64,6 @@ $loans = $conn->query("
             </select>
         </label><br><br>
 
-        <label>Loan Type:</label>
-        <input type="radio" name="loan_type" value="installment" checked> Installment
-        <input type="radio" name="loan_type" value="lump_sum"> Lump Sum
-        <br><br>
-
         <button type="submit">Create Loan</button>
     </form>
 
@@ -80,20 +71,22 @@ $loans = $conn->query("
     <table border="1" cellpadding="8">
         <tr>
             <th>Loan ID</th>
+            <th>Lender ID</th>
             <th>Principal</th>
             <th>Interest Rate</th>
             <th>Interest Type</th>
             <th>Derived Interest Amount</th>
-            <th>Loan Type</th>
+            <th>Status</th>
         </tr>
         <?php while ($row = $loans->fetch_assoc()): ?>
         <tr>
-            <td><?= $row['loan_id'] ?></td>
-            <td>$<?= number_format($row['principal'], 2) ?></td>
+            <td><?= $row['LoanID'] ?></td>
+            <td><?= $row['LenderID'] ?></td>
+            <td>৳<?= number_format($row['principal'], 2) ?></td>
             <td><?= $row['interest_rate'] ?>%</td>
             <td><?= htmlspecialchars($row['interest_type']) ?></td>
-            <td>$<?= number_format($row['interest_amount'], 2) ?></td>
-            <td><?= $row['loan_type'] ?></td>
+            <td>৳<?= number_format($row['interest_amount'], 2) ?></td>
+            <td><?= (int) $row['is_void'] === 1 ? 'Null and void' : 'Active' ?></td>
         </tr>
         <?php endwhile; ?>
     </table>
