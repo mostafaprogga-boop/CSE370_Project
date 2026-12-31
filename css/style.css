@@ -189,6 +189,31 @@ body.home_page {
 .signup_prompt a { color: #28634b; font-weight: 400; text-decoration: none; }
 .signup_prompt a:hover { text-decoration: underline; }
 
+.workspace_main { width: min(1240px, calc(100% - 40px)); margin: 42px auto 70px; }
+.workspace_card { padding: clamp(20px, 3vw, 34px); border: 1px solid rgba(52, 91, 71, 0.13); border-radius: 14px; background: rgba(255, 255, 255, 0.94); box-shadow: 0 16px 48px rgba(38, 71, 54, 0.08); }
+.workspace_card h1 { margin-bottom: 8px; color: #214534; font-size: clamp(1.7rem, 3vw, 2.3rem); font-weight: 500; }
+.workspace_card h2 { margin: 28px 0 12px; color: #285640; font-size: 1.2rem; font-weight: 500; }
+.workspace_card p { margin: 8px 0; line-height: 1.55; }
+.workspace_card a { color: #28634b; }
+.workspace_card .muted { color: #718277; }
+.workspace_notice { padding: 11px 14px; border: 1px solid #dcebdd; border-radius: 8px; color: #24583c; background: #f0f8f0; }
+.workspace_error { padding: 11px 14px; border: 1px solid #f0d8d3; border-radius: 8px; color: #8c3426; background: #fff5f1; }
+.workspace_table_wrap { width: 100%; overflow-x: auto; margin: 14px 0 24px; border: 1px solid #e4ebe5; border-radius: 9px; }
+.workspace_table { width: 100%; border-collapse: collapse; min-width: 640px; }
+.workspace_table th, .workspace_table td { padding: 11px 13px; border-bottom: 1px solid #e8eee9; text-align: left; vertical-align: top; }
+.workspace_table th { color: #476453; background: #f3f7f3; font-size: .82rem; font-weight: 500; white-space: nowrap; }
+.workspace_table tbody tr:last-child td { border-bottom: 0; }
+.workspace_actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.workspace_button { display: inline-flex; align-items: center; justify-content: center; padding: 9px 13px; border: 1px solid #cdded1; border-radius: 7px; color: #24533e; background: #f7fbf7; cursor: pointer; font: inherit; font-size: .88rem; text-decoration: none; }
+.workspace_button:hover { border-color: #8eb49a; background: #edf6ee; }
+.workspace_button_danger { border-color: #eccbc3; color: #8b3325; background: #fff8f5; }
+.workspace_button_danger:hover { border-color: #d99a8c; background: #fff0eb; }
+.workspace_form { display: grid; gap: 9px; max-width: 500px; margin: 18px 0; }
+.workspace_form label { color: #536b5e; font-size: .86rem; font-weight: 400; }
+.workspace_form input, .workspace_form select { width: 100%; padding: 11px 12px; border: 1px solid #dfe8e1; border-radius: 7px; color: #244536; background: #fcfdfc; font: inherit; }
+.workspace_status { display: inline-block; padding: 4px 9px; border-radius: 20px; color: #386546; background: #edf6ef; font-size: .8rem; }
+.workspace_status_danger { color: #913d30; background: #fff0eb; }
+
 @media (max-width: 760px) {
   .site_header { padding: 0 5%; }
   .site_nav { min-height: 72px; flex-wrap: wrap; gap: 10px; padding: 12px 0; }

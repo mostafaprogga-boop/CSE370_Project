@@ -76,7 +76,7 @@ $conn->close();
 <main class="landing_main"><section class="signin_card"><div class="signin_intro"><span class="signin_icon">●</span><div><h1>Your profile</h1><p><?php echo $isAdmin ? 'Admin ID: ' : 'User ID: '; ?><?php echo $userId; ?><?php if (!$isAdmin): ?> · Balance: <?php echo htmlspecialchars((string)$balance, ENT_QUOTES, 'UTF-8'); ?><?php endif; ?></p></div></div>
 <?php if (!$isAdmin): ?>
 <p class="signup_prompt"><a href="schedule.php">See Schedules</a></p>
-<?php if ($isBorrower): ?><p class="signup_prompt"><a href="history.php?type=borrowing">See borrowing history</a></p><?php endif; ?>
+<?php if ($isBorrower): ?><p class="signup_prompt"><a href="loan_application.php">Apply for a loan</a></p><p class="signup_prompt"><a href="history.php?type=borrowing">See borrowing history</a></p><?php endif; ?>
 <?php if ($isLender): ?><p class="signup_prompt"><a href="history.php?type=lending">See lending history</a></p><?php endif; ?>
 <?php endif; ?>
 <?php if ($message) echo '<p role="status">'.htmlspecialchars($message, ENT_QUOTES, 'UTF-8').'</p>'; if ($error) echo '<p role="alert">'.htmlspecialchars($error, ENT_QUOTES, 'UTF-8').'</p>'; ?>

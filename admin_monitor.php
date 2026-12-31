@@ -14,6 +14,7 @@ if ($admin < 1) {
 }
 
 $_SESSION['monitor_token'] ??= bin2hex(random_bytes(32));
+$_SESSION['monitor_flash'] ??= '';
 
 function h($value): string
 {
@@ -46,7 +47,7 @@ function render_table(array $rows): void
         echo '<p>No records.</p>';
         return;
     }
-    echo '<div class="scroll"><table><thead><tr>';
+    echo '<div class="workspace_table_wrap"><table class="workspace_table"><thead><tr>';
     foreach (array_keys($rows[0]) as $column) {
         echo '<th>' . h($column) . '</th>';
     }
@@ -81,16 +82,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->bind_param('ii', $uid, $admin);
             $stmt->execute();
             $stmt->close();
-            $message = 'Account added to your monitoring list.';
+            $_SESSION['monitor_flash'] = 'Account added to your monitoring list.';
         } else {
-            $message = 'End user account not found.';
+            $_SESSION['monitor_flash'] = 'End user account not found.';
         }
+    } elseif ($action === 'restrict' || $action === 'unrestrict') {
+        $flag = $action === 'restrict' ? 1 : 0;
+        $stmt = $conn->prepare('UPDATE End_User SET is_restricted = ? WHERE ID = ? AND EXISTS (SELECT 1 FROM Monitors WHERE user_id = ? AND Admin_id = ?)');
+        if (!$stmt) {
+            http_response_code(500);
+            exit('Could not update account restriction. Confirm loan_monitor_schema.sql was applied.');
+        }
+        $stmt->bind_param('iiii', $flag, $uid, $uid, $admin);
+        $stmt->execute();
+        $_SESSION['monitor_flash'] = $stmt->affected_rows ? ($flag ? 'Account restricted.' : 'Account restriction removed.') : 'Assign the account to your monitoring list before changing its restriction.';
+        $stmt->close();
     }
     header('Location: admin_monitor.php' . ($uid ? '?id=' . $uid : ''));
     exit;
 }
 
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT) ?: 0;
+$message = $_SESSION['monitor_flash'];
+$_SESSION['monitor_flash'] = '';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -98,24 +112,18 @@ $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT) ?: 0;
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>End user account monitoring</title>
-    <style>
-        body { font-family: system-ui, sans-serif; max-width: 1050px; margin: 2rem auto; padding: 0 1rem; color: #20242a; }
-        table { border-collapse: collapse; width: 100%; }
-        th, td { border-bottom: 1px solid #d8dce2; padding: .55rem; text-align: left; vertical-align: top; }
-        th { background: #f4f6f8; }
-        .scroll { overflow-x: auto; margin: .75rem 0 1.5rem; }
-        .muted { color: #59636e; }
-        form { display: inline-block; }
-        button { padding: .45rem .7rem; cursor: pointer; }
-    </style>
+    <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body class="home_page">
+<header class="site_header"><nav class="site_nav"><a class="brand" href="home.php"><span class="brand_mark">F</span><span>FundPeer</span></a><ul class="nav_link"><li><a href="home.php">Home</a></li><li><a class="active" href="admin_monitor.php">Accounts</a></li><li><a href="admin_loan_monitor.php">Loans</a></li></ul></nav></header>
+<main class="workspace_main"><section class="workspace_card">
+<?php if ($message !== ''): ?><p class="workspace_notice" role="status"><?= h($message) ?></p><?php endif; ?>
 <?php if (!$id): ?>
     <h1>End user accounts</h1>
     <p class="muted">Review account roles, balance, overdue payments, and monitoring assignment.</p>
     <?php
     $users = stmt_rows($conn, "
-        SELECT u.ID, u.email, u.phone, u.Balance, u.is_lender, u.is_borrower,
+        SELECT u.ID, u.email, u.phone, u.Balance, u.is_lender, u.is_borrower, u.is_restricted,
                (SELECT COUNT(*) FROM Schedule s
                 WHERE s.UserID = u.ID AND s.dead_line < CURDATE() AND s.Due_payment > 0) AS overdue_payments,
                EXISTS (SELECT 1 FROM Monitors m WHERE m.user_id = u.ID AND m.Admin_id = ?) AS monitored_by_you
@@ -129,6 +137,7 @@ $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT) ?: 0;
             'Lender' => (int) $user['is_lender'] ? 'Yes' : 'No',
             'Borrower' => (int) $user['is_borrower'] ? 'Yes' : 'No',
             'Overdue payments' => $user['overdue_payments'],
+            'Account status' => (int) $user['is_restricted'] ? 'Restricted' : 'Active',
             'Monitoring' => (int) $user['monitored_by_you'] ? 'Assigned to you' : 'Unassigned',
         ];
     }, $users));
@@ -145,7 +154,7 @@ $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT) ?: 0;
     <?php endif; ?>
 <?php else: ?>
     <?php
-    $userRows = stmt_rows($conn, 'SELECT ID, phone, email, Data_of_Birth, NID, Balance, is_lender, is_borrower FROM End_User WHERE ID = ?', 'i', $id);
+    $userRows = stmt_rows($conn, 'SELECT ID, phone, email, Data_of_Birth, NID, Balance, is_lender, is_borrower, is_restricted FROM End_User WHERE ID = ?', 'i', $id);
     if (!$userRows) {
         http_response_code(404);
         exit('End user account not found.');
@@ -161,10 +170,19 @@ $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT) ?: 0;
         <form method="post">
             <input type="hidden" name="token" value="<?= h($_SESSION['monitor_token']) ?>">
             <input type="hidden" name="user_id" value="<?= h($id) ?>">
-            <button type="submit" name="action" value="monitor">Add to my monitoring list</button>
+            <button class="workspace_button" type="submit" name="action" value="monitor">Add to my monitoring list</button>
         </form>
     <?php else: ?>
         <p class="muted">This account is assigned to your monitoring list.</p>
+        <form method="post">
+            <input type="hidden" name="token" value="<?= h($_SESSION['monitor_token']) ?>">
+            <input type="hidden" name="user_id" value="<?= h($id) ?>">
+            <?php if ((int) $user['is_restricted']): ?>
+                <button class="workspace_button" type="submit" name="action" value="unrestrict">Remove restriction</button>
+            <?php else: ?>
+                <button class="workspace_button workspace_button_danger" type="submit" name="action" value="restrict">Restrict account</button>
+            <?php endif; ?>
+        </form>
     <?php endif; ?>
 
     <h2>Applications</h2>
@@ -182,5 +200,6 @@ $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT) ?: 0;
     <h2>Admin reviews of this user’s applications</h2>
     <?php render_table(stmt_rows($conn, 'SELECT c.TransId, c.Admin_id FROM Checks c JOIN Application a ON a.TransID = c.TransId WHERE a.applicantID = ? ORDER BY c.TransId DESC, c.Admin_id', 'i', $id)); ?>
 <?php endif; ?>
+</section></main>
 </body>
 </html>

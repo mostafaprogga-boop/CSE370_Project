@@ -86,27 +86,18 @@ $conn->close();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Loan monitoring | FundPeer</title>
-    <style>
-        body { font-family: system-ui, sans-serif; max-width: 1100px; margin: 2rem auto; padding: 0 1rem; color: #20242a; }
-        .scroll { overflow-x: auto; }
-        table { border-collapse: collapse; width: 100%; }
-        th, td { border-bottom: 1px solid #d8dce2; padding: .55rem; text-align: left; vertical-align: top; }
-        th { background: #f4f6f8; }
-        form { display: inline; }
-        button { padding: .4rem .6rem; cursor: pointer; }
-        .void { color: #a32121; font-weight: 600; }
-        .error { color: #a32121; }
-    </style>
+    <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-    <p><a href="home.php">Home</a></p>
+<body class="home_page">
+    <header class="site_header"><nav class="site_nav"><a class="brand" href="home.php"><span class="brand_mark">F</span><span>FundPeer</span></a><ul class="nav_link"><li><a href="home.php">Home</a></li><li><a href="admin_monitor.php">Accounts</a></li><li><a class="active" href="admin_loan_monitor.php">Loans</a></li></ul></nav></header>
+    <main class="workspace_main"><section class="workspace_card">
     <h1>Loan monitoring</h1>
     <p>Assign loans to your oversight list. Only an admin assigned to a loan can void it.</p>
-    <?php if ($error !== ''): ?><p class="error" role="alert"><?= h($error) ?></p><?php endif; ?>
+    <?php if ($error !== ''): ?><p class="workspace_error" role="alert"><?= h($error) ?></p><?php endif; ?>
     <?php if (!$loans): ?>
         <p>No loans found.</p>
     <?php else: ?>
-    <div class="scroll"><table>
+    <div class="workspace_table_wrap"><table class="workspace_table">
         <thead><tr><th>Loan ID</th><th>Lender</th><th>Rate</th><th>Type</th><th>Applications</th><th>Funding records</th><th>Status</th><th>Your oversight</th><th>Action</th></tr></thead>
         <tbody>
         <?php foreach ($loans as $loan): ?>
@@ -124,13 +115,13 @@ $conn->close();
                     <form method="post">
                         <input type="hidden" name="token" value="<?= h($_SESSION['loan_monitor_token']) ?>">
                         <input type="hidden" name="loan_id" value="<?= h($loan['LoanID']) ?>">
-                        <button name="action" value="monitor">Look after loan</button>
+                        <button class="workspace_button" name="action" value="monitor">Look after loan</button>
                     </form>
                     <?php elseif (!(int) $loan['is_void']): ?>
                     <form method="post" onsubmit="return confirm('Mark loan #<?= (int) $loan['LoanID'] ?> as null and void? This cannot be undone here.');">
                         <input type="hidden" name="token" value="<?= h($_SESSION['loan_monitor_token']) ?>">
                         <input type="hidden" name="loan_id" value="<?= h($loan['LoanID']) ?>">
-                        <button name="action" value="void">Make null and void</button>
+                        <button class="workspace_button workspace_button_danger" name="action" value="void">Make null and void</button>
                     </form>
                     <?php else: ?>—<?php endif; ?>
                 </td>
@@ -139,5 +130,6 @@ $conn->close();
         </tbody>
     </table></div>
     <?php endif; ?>
+    </section></main>
 </body>
 </html>

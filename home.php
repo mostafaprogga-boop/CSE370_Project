@@ -37,7 +37,8 @@ if ($_SESSION['account_type'] === 'admin') {
             <ul class="nav_link">
                 <li><a class="active" href="home.php">Home</a></li>
                 <li><a href="show_lender.php">Lender</a></li>
-                <?php if ($_SESSION['account_type'] === 'admin'): ?><li><a href="admin_loan_monitor.php">Loan monitoring</a></li><?php endif; ?>
+                <?php if ($_SESSION['account_type'] === 'user'): ?><li><a href="loans.php">Loans</a></li><?php endif; ?>
+                <?php if ($_SESSION['account_type'] === 'admin'): ?><li><a href="admin_monitor.php">Accounts</a></li><li><a href="admin_check_applications.php">Applications</a></li><li><a href="admin_loan_monitor.php">Loan monitoring</a></li><?php endif; ?>
                 <li><a href="profile.php">Profile</a></li>
             </ul>
         </nav>

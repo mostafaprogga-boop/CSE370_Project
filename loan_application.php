@@ -12,19 +12,23 @@ $success = $_SESSION['loan_application_success'] ?? '';
 unset($_SESSION['loan_application_success']);
 $_SESSION['loan_application_token'] ??= bin2hex(random_bytes(32));
 
-$roleStmt = $conn->prepare('SELECT is_borrower FROM End_User WHERE ID = ?');
+$roleStmt = $conn->prepare('SELECT is_borrower, is_restricted FROM End_User WHERE ID = ?');
 if (!$roleStmt) {
     http_response_code(500);
     exit('Could not check borrower account.');
 }
 $roleStmt->bind_param('i', $userId);
 $roleStmt->execute();
-$roleStmt->bind_result($borrowerFlag);
+$roleStmt->bind_result($borrowerFlag, $isRestricted);
 $hasAccount = $roleStmt->fetch();
 $roleStmt->close();
 if (!$hasAccount || (int) $borrowerFlag !== 1) {
     http_response_code(403);
     exit('Only registered borrowers can apply for a loan.');
+}
+if ((int) $isRestricted === 1) {
+    http_response_code(403);
+    exit('This account is restricted and cannot submit a loan application. Contact an administrator.');
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -87,36 +91,29 @@ function h($value): string
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Apply for a loan | FundPeer</title>
     <link rel="stylesheet" href="css/style.css">
-    <style>
-        .application_table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
-        .application_table th, .application_table td { padding: .7rem; text-align: left; border-bottom: 1px solid #d8dce2; }
-        .application_table th { background: #f4f6f8; }
-        .table_wrap { overflow-x: auto; }
-        .form_message { padding: .75rem; }
-    </style>
 </head>
 <body class="home_page">
     <header class="site_header"><nav class="site_nav" aria-label="Main navigation">
         <a class="brand" href="home.php"><span class="brand_mark">F</span><span>FundPeer</span></a>
         <ul class="nav_link"><li><a href="home.php">Home</a></li><li><a href="profile.php">Profile</a></li></ul>
     </nav></header>
-    <main class="landing_main"><section class="signin_card">
+    <main class="workspace_main"><section class="workspace_card">
         <div class="signin_intro"><span class="signin_icon" aria-hidden="true">+</span><div><h1>Apply for a loan</h1><p>Enter the amount you need and the payment due date.</p></div></div>
-        <?php if ($success !== ''): ?><p class="form_message" role="status"><?= h($success) ?></p><?php endif; ?>
-        <?php if ($error !== ''): ?><p class="form_message" role="alert"><?= h($error) ?></p><?php endif; ?>
-        <form class="stacked_form" method="post" action="loan_application.php">
+        <?php if ($success !== ''): ?><p class="workspace_notice" role="status"><?= h($success) ?></p><?php endif; ?>
+        <?php if ($error !== ''): ?><p class="workspace_error" role="alert"><?= h($error) ?></p><?php endif; ?>
+        <form class="workspace_form" method="post" action="loan_application.php">
             <input type="hidden" name="token" value="<?= h($_SESSION['loan_application_token']) ?>">
             <label for="loan_amount">Loan amount</label>
             <input id="loan_amount" name="loan_amount" type="number" min="0.01" step="0.01" required value="<?= h($_POST['loan_amount'] ?? '') ?>">
             <label for="due_date">Payment due date</label>
             <input id="due_date" name="due_date" type="date" min="<?= h(date('Y-m-d', strtotime('+1 day'))) ?>" required value="<?= h($_POST['due_date'] ?? '') ?>">
-            <button class="signin_button" type="submit">Submit application</button>
+            <button class="workspace_button" type="submit">Submit application</button>
         </form>
         <h2>Your applications</h2>
         <?php if (!$applications): ?>
             <p>No applications submitted yet.</p>
         <?php else: ?>
-            <div class="table_wrap"><table class="application_table"><thead><tr><th>Transaction ID</th><th>Amount</th><th>Due date</th><th>Status</th></tr></thead><tbody>
+            <div class="workspace_table_wrap"><table class="workspace_table"><thead><tr><th>Transaction ID</th><th>Amount</th><th>Due date</th><th>Status</th></tr></thead><tbody>
             <?php foreach ($applications as $application): ?>
                 <?php $status = (int) $application['is_Approved'] === 1 ? 'Approved' : ((int) $application['is_Rejected'] === 1 ? 'Rejected' : 'Pending'); ?>
                 <tr><td><?= h($application['TransID']) ?></td><td><?= h($application['loan_amount']) ?></td><td><?= h($application['Due_date']) ?></td><td><?= h($status) ?></td></tr>
