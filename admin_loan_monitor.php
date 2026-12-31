@@ -2,10 +2,7 @@
 session_start();
 require_once __DIR__ . '/DBconnect.php';
 
-$adminId = (int) ($_SESSION['admin_id'] ?? 0);
-if ($adminId < 1 && ($_SESSION['account_type'] ?? '') === 'admin') {
-    $adminId = (int) ($_SESSION['user_id'] ?? 0);
-}
+$adminId = ($_SESSION['account_type'] ?? '') === 'admin' ? (int) ($_SESSION['user_id'] ?? 0) : 0;
 if ($adminId < 1) {
     http_response_code(403);
     exit('Admins only. Please log in.');

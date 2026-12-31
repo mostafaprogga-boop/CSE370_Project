@@ -1,11 +1,12 @@
 <?php
 session_start();
+require_once __DIR__ . '/account_access.php';
 if (!isset($_SESSION['user_id'], $_SESSION['account_type']) || $_SESSION['account_type'] !== 'user') {
     header('Location: index.php');
     exit;
 }
 
-require __DIR__ . '/DBconnect.php';
+require_once __DIR__ . '/DBconnect.php';
 $userId = (int) $_SESSION['user_id'];
 $userStmt = $conn->prepare('SELECT `ID` FROM `End_User` WHERE `ID` = ?');
 $userStmt->bind_param('i', $userId);

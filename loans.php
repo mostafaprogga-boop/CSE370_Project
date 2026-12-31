@@ -1,4 +1,6 @@
 <?php
+session_start();
+require_once __DIR__ . '/admin_access.php';
 require_once "DBconnect.php";
 
 $message = "";
@@ -56,7 +58,7 @@ $loans = $conn->query("
     <h2>Create a Loan</h2>
     <?php if ($message) echo "<p><strong>" . htmlspecialchars($message) . "</strong></p>"; ?>
 
-    <form method="POST">
+    <form method="post"><input type="hidden" name="admin_form_token" value="<?= htmlspecialchars($_SESSION['admin_form_token'], ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="admin_form_token" value="<?= htmlspecialchars($_SESSION['admin_form_token'], ENT_QUOTES, 'UTF-8') ?>">
         <label>Interest Rate (%):
             <input type="number" step="0.01" min="0" name="interest_rate" required>
         </label><br><br>

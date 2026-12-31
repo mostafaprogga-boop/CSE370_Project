@@ -1,5 +1,6 @@
 <?php
 session_start();
+require_once __DIR__ . '/account_access.php';
 if (($_SESSION['account_type'] ?? '') !== 'user' || (int) ($_SESSION['user_id'] ?? 0) < 1) {
     header('Location: index.php');
     exit;
@@ -9,7 +10,7 @@ if (!is_string($type) || !in_array($type, ['borrowing', 'lending'], true)) {
     http_response_code(404);
     exit('History type not found.');
 }
-require __DIR__ . '/DBconnect.php';
+require_once __DIR__ . '/DBconnect.php';
 $id = (int) $_SESSION['user_id'];
 $borrowing = $type === 'borrowing';
 $role = $borrowing ? 'is_borrower' : 'is_lender';

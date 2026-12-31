@@ -1,5 +1,6 @@
 <?php
 session_start();
+require_once __DIR__ . '/account_access.php';
 
 if (!isset($_SESSION['user_id'], $_SESSION['account_type'])) {
     header('Location: index.php');
@@ -10,7 +11,7 @@ $userId = (int) $_SESSION['user_id'];
 $accountType = $_SESSION['account_type'] === 'admin' ? 'Administrator' : 'End user';
 $adminPost = null;
 if ($_SESSION['account_type'] === 'admin') {
-    require __DIR__ . '/DBconnect.php';
+    require_once __DIR__ . '/DBconnect.php';
     $stmt = $conn->prepare('SELECT `post` FROM `Admin` WHERE `ID` = ?');
     if ($stmt) {
         $stmt->bind_param('i', $userId);
@@ -38,6 +39,7 @@ if ($_SESSION['account_type'] === 'admin') {
                 <li><a class="active" href="home.php">Home</a></li>
                 <li><a href="show_lender.php">Lender</a></li>
                 <?php if ($_SESSION['account_type'] === 'admin'): ?>
+                    <li><a href="admin_monitor.php">Account monitoring</a></li>
                     <li><a href="admin_loan_monitor.php">Loan monitoring</a></li>
                     <li><a href="admin_report_monitor.php">Report monitoring</a></li>
                 <?php endif; ?>

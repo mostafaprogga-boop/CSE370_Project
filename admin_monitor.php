@@ -2,12 +2,7 @@
 session_start();
 require_once __DIR__ . '/DBconnect.php';
 
-// Login stores the account ID and type. Keep compatibility with admin pages
-// that already set admin_id directly.
-$admin = (int) ($_SESSION['admin_id'] ?? 0);
-if ($admin < 1 && ($_SESSION['account_type'] ?? '') === 'admin') {
-    $admin = (int) ($_SESSION['user_id'] ?? 0);
-}
+$admin = ($_SESSION['account_type'] ?? '') === 'admin' ? (int) ($_SESSION['user_id'] ?? 0) : 0;
 if ($admin < 1) {
     http_response_code(403);
     exit('Admins only. Please log in.');
@@ -70,7 +65,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit('Invalid request.');
     }
     $action = $_POST['action'] ?? '';
-    if ($action === 'monitor') {
+    if ($action === 'delete') {
+        if (($_POST['confirm_delete'] ?? '') !== 'yes') {
+            http_response_code(400);
+            exit('Confirm account deletion.');
+        }
+        try {
+            $delete = $conn->prepare('DELETE FROM End_User WHERE ID = ?');
+            $delete->bind_param('i', $uid);
+            $delete->execute();
+            $deleted = $delete->affected_rows > 0;
+            $delete->close();
+            $_SESSION['monitor_message'] = $deleted ? 'End user account deleted.' : 'End user account not found.';
+            header('Location: admin_monitor.php');
+            exit;
+        } catch (mysqli_sql_exception $e) {
+            $_SESSION['monitor_message'] = $e->getCode() === 1451
+                ? 'This account cannot be deleted because other records still reference it.'
+                : 'Could not delete the account.';
+        }
+    } elseif ($action === 'monitor') {
         $exists = stmt_rows($conn, 'SELECT ID FROM End_User WHERE ID = ?', 'i', $uid);
         if ($exists) {
             $stmt = $conn->prepare('INSERT IGNORE INTO Monitors (user_id, Admin_id) VALUES (?, ?)');
@@ -81,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->bind_param('ii', $uid, $admin);
             $stmt->execute();
             $stmt->close();
-            $message = 'Account added to your monitoring list.';
+            $_SESSION['monitor_message'] = 'Account added to your monitoring list.';
         } else {
             $message = 'End user account not found.';
         }
@@ -91,6 +105,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT) ?: 0;
+$message = $_SESSION['monitor_message'] ?? '';
+unset($_SESSION['monitor_message']);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -110,6 +126,7 @@ $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT) ?: 0;
     </style>
 </head>
 <body>
+<?php if ($message): ?><p role="status"><?= h($message) ?></p><?php endif; ?>
 <?php if (!$id): ?>
     <h1>End user accounts</h1>
     <p class="muted">Review account roles, balance, overdue payments, and monitoring assignment.</p>
@@ -157,6 +174,14 @@ $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT) ?: 0;
     <h1>End user #<?= h($user['ID']) ?></h1>
     <p>Email: <?= h($user['email']) ?> · Phone: <?= h($user['phone']) ?> · Date of birth: <?= h($user['Data_of_Birth']) ?> · NID: <?= h($user['NID']) ?></p>
     <p>Balance: <?= h($user['Balance']) ?> · Lender: <?= (int) $user['is_lender'] ? 'Yes' : 'No' ?> · Borrower: <?= (int) $user['is_borrower'] ? 'Yes' : 'No' ?></p>
+    <h2>Delete account</h2>
+    <p>Deletion is permanent. Related records configured for cascading deletion may also be removed. Referenced loans, funds or reports can prevent deletion.</p>
+    <form method="post">
+        <input type="hidden" name="token" value="<?= h($_SESSION['monitor_token']) ?>">
+        <input type="hidden" name="user_id" value="<?= h($id) ?>">
+        <label><input type="checkbox" name="confirm_delete" value="yes" required> I understand this is permanent.</label>
+        <button name="action" value="delete" onclick="return confirm('Permanently delete this account and any cascading records?')">Delete account</button>
+    </form>
     <?php if (!(int) $monitoring[0]['assigned']): ?>
         <form method="post">
             <input type="hidden" name="token" value="<?= h($_SESSION['monitor_token']) ?>">

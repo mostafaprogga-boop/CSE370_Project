@@ -1,8 +1,10 @@
 <?php
+session_start();
+require_once __DIR__ . '/admin_access.php';
 require_once "DBconnect.php";
 
 
-$admin_id = $_SESSION['admin_id'] ?? 1;
+$admin_id = (int) $_SESSION['user_id'];
 $message = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
@@ -65,7 +67,7 @@ $pending = $conn->query("
         </tr>
         <?php while ($row = $pending->fetch_assoc()): ?>
         <tr>
-            <form method="POST">
+            <form method="post"><input type="hidden" name="admin_form_token" value="<?= htmlspecialchars($_SESSION['admin_form_token'], ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="admin_form_token" value="<?= htmlspecialchars($_SESSION['admin_form_token'], ENT_QUOTES, 'UTF-8') ?>">
                 <td>
                     <?= $row['trans_id'] ?>
                     <input type="hidden" name="trans_id" value="<?= $row['trans_id'] ?>">

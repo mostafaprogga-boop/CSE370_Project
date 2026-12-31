@@ -1,12 +1,13 @@
 <?php
 session_start();
+require_once __DIR__ . '/account_access.php';
 $type = $_SESSION['account_type'] ?? '';
 $userId = (int) ($_SESSION['user_id'] ?? 0);
 if ($userId < 1 || !in_array($type, ['user', 'admin'], true)) {
     header('Location: index.php');
     exit;
 }
-require __DIR__ . '/DBconnect.php';
+require_once __DIR__ . '/DBconnect.php';
 require_once __DIR__ . '/account_helpers.php';
 $isAdmin = $type === 'admin';
 $table = $isAdmin ? 'Admin' : 'End_User';
