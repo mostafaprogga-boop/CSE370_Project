@@ -2,89 +2,117 @@
 session_start();
 require_once "DBconnect.php";
 
-// Replace with your actual logged-in lender session check
 $lender_id = $_SESSION['user_id'] ?? 1;
 $message = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $application_id = (int) $_POST['application_id'];
-    $loan_id        = (int) $_POST['loan_id'];
-    $funded_amount  = (float) $_POST['funded_amount'];
+    $interest_rate  = (float) $_POST['interest_rate'];
+    $interest_type  = $_POST['interest_type']; // 'Simple' or 'Compound'
 
-    if ($funded_amount <= 0) {
-        $message = "Funding amount must be greater than 0.";
-    } else {
-        $loan_check = $conn->prepare("SELECT LoanID FROM Loan WHERE LoanID = ? AND is_void = 0");
-        if (!$loan_check) {
-            $message = "Loan monitoring schema is not installed. An administrator must apply loan_monitor_schema.sql.";
-        } else {
-            $loan_check->bind_param("i", $loan_id);
-            $loan_check->execute();
-            $loan_check->store_result();
-            $loan_is_active = $loan_check->num_rows > 0;
-            $loan_check->close();
-            if (!$loan_is_active) {
-                $message = "This loan is null and void or does not exist, so it cannot be funded.";
-            }
+    $conn->begin_transaction();
+    try {
+        // 1. Get approved application amount & due date
+        $stmt0 = $conn->prepare("
+            SELECT loan_amount, Due_date
+            FROM Application
+            WHERE TransID = ? AND is_Approved = 1
+        ");
+        $stmt0->bind_param("i", $application_id);
+        $stmt0->execute();
+        $stmt0->bind_result($loan_amount, $due_date);
+        if (!$stmt0->fetch()) {
+            $stmt0->close();
+            throw new Exception("Approved application not found.");
         }
-        if ($message === "") {
-        $conn->begin_transaction();
-        try {
-            $stmt1 = $conn->prepare("
-                UPDATE End_User
-                SET balance = balance - ?
-                WHERE id = ? AND is_lender = 1 AND balance >= ?
-            ");
-            $stmt1->bind_param("did", $funded_amount, $lender_id, $funded_amount);
-            $stmt1->execute();
+        $stmt0->close();
 
-            if ($stmt1->affected_rows === 0) {
-                throw new Exception("Insufficient balance or account is not a registered lender.");
-            }
-
-        
-            $stmt2 = $conn->prepare("
-                INSERT INTO Funds (lender_id, application_id, loan_id, funded_amount)
-                VALUES (?, ?, ?, ?)
-            ");
-            $stmt2->bind_param("iiid", $lender_id, $application_id, $loan_id, $funded_amount);
-            $stmt2->execute();
-
-            $stmt3 = $conn->prepare("
-                INSERT IGNORE INTO Lending_History (user_id, lending_trans_id)
-                VALUES (?, ?)
-            ");
-            $stmt3->bind_param("ii", $lender_id, $application_id);
-            $stmt3->execute();
-
-            $conn->commit();
-            $message = "Successfully funded $" . number_format($funded_amount, 2) . " for Application #$application_id.";
-        } catch (Exception $e) {
-            $conn->rollback();
-            $message = "Funding failed: " . $e->getMessage();
+        // 2. Deduct lender balance if they are a lender with enough funds
+        $stmt1 = $conn->prepare("
+            UPDATE End_User
+            SET Balance = Balance - ?
+            WHERE ID = ? AND is_lender = 1 AND Balance >= ?
+        ");
+        $stmt1->bind_param("did", $loan_amount, $lender_id, $loan_amount);
+        $stmt1->execute();
+        if ($stmt1->affected_rows === 0) {
+            throw new Exception("Insufficient balance or account is not a registered lender.");
         }
-        }
+        $stmt1->close();
+
+        // 3. Create Loan (with is_void = 0)
+        $stmt2 = $conn->prepare("
+            INSERT INTO Loan (interest_rate, interest_type, LenderID, is_void)
+            VALUES (?, ?, ?, 0)
+        ");
+        $stmt2->bind_param("dsi", $interest_rate, $interest_type, $lender_id);
+        $stmt2->execute();
+        $loan_id = $conn->insert_id;
+        $stmt2->close();
+
+        // 4. Record link in Funds
+        $stmt3 = $conn->prepare("
+            INSERT INTO Funds (LenderID, ApplicationID, LoanId)
+            VALUES (?, ?, ?)
+        ");
+        $stmt3->bind_param("iii", $lender_id, $application_id, $loan_id);
+        $stmt3->execute();
+        $stmt3->close();
+
+        // 5. Record in Lending_history
+        $stmt4 = $conn->prepare("
+            INSERT IGNORE INTO Lending_history (user_id, lender_transId)
+            VALUES (?, ?)
+        ");
+        $stmt4->bind_param("ii", $lender_id, $application_id);
+        $stmt4->execute();
+        $stmt4->close();
+
+        // 6. Add to lender's Schedule
+        $stmt5 = $conn->prepare("
+            INSERT IGNORE INTO Schedule
+                (UserID, did_borrow, did_lend, transID, amount_paid, over_due, dead_line, Due_payment)
+            VALUES (?, 0, 1, ?, ?, 0.00, ?, 0.00)
+        ");
+        $stmt5->bind_param("iids", $lender_id, $application_id, $loan_amount, $due_date);
+        $stmt5->execute();
+        $stmt5->close();
+
+        // 7. Auto-generate Report
+        $stmt6 = $conn->prepare("
+            INSERT INTO Report (report_TransId, status, generates_loanID)
+            VALUES (?, 'active', ?)
+        ");
+        $stmt6->bind_param("ii", $application_id, $loan_id);
+        $stmt6->execute();
+        $report_id = $conn->insert_id;
+        $stmt6->close();
+
+        $conn->commit();
+        $message = "Successfully funded Application #$application_id (Loan #$loan_id, Report #$report_id created).";
+    } catch (Exception $e) {
+        $conn->rollback();
+        $message = "Funding failed: " . $e->getMessage();
     }
 }
 
 $approved = $conn->query("
-    SELECT trans_id, loan_amount, due_date
+    SELECT TransID, loan_amount, Due_date
     FROM Application
-    WHERE is_approved = 1
-    ORDER BY due_date ASC
+    WHERE is_Approved = 1
+    ORDER BY Due_date ASC
 ");
 
-$loans = $conn->query("SELECT LoanID FROM Loan WHERE is_void = 0 ORDER BY LoanID DESC");
-$loan_options = $loans->fetch_all(MYSQLI_ASSOC);
-
 $totals = $conn->prepare("
-    SELECT COALESCE(SUM(funded_amount), 0) AS total_funded
-    FROM Funds
-    WHERE lender_id = ?
+    SELECT COALESCE(SUM(a.loan_amount), 0) AS total_funded
+    FROM Funds f
+    JOIN Application a ON a.TransID = f.ApplicationID
+    WHERE f.LenderID = ?
 ");
 $totals->bind_param("i", $lender_id);
 $totals->execute();
 $total_funded = $totals->get_result()->fetch_assoc()['total_funded'];
+$totals->close();
 ?>
 
 <!DOCTYPE html>
@@ -92,7 +120,7 @@ $total_funded = $totals->get_result()->fetch_assoc()['total_funded'];
 <head><title>Fund Approved Loans</title></head>
 <body>
     <h2>Approved Applications Open for Funding</h2>
-    <p>Your Total Funded Amount: <strong>$<?= number_format($total_funded, 2) ?></strong></p>
+    <p>Your Total Funded Amount: <strong>৳<?= number_format($total_funded, 2) ?></strong></p>
     <?php if ($message) echo "<p><strong>" . htmlspecialchars($message) . "</strong></p>"; ?>
 
     <table border="1" cellpadding="8">
@@ -104,19 +132,17 @@ $total_funded = $totals->get_result()->fetch_assoc()['total_funded'];
         </tr>
         <?php while ($row = $approved->fetch_assoc()): ?>
         <tr>
-            <td><?= $row['trans_id'] ?></td>
-            <td>$<?= number_format($row['loan_amount'], 2) ?></td>
-            <td><?= $row['due_date'] ?></td>
+            <td><?= $row['TransID'] ?></td>
+            <td>৳<?= number_format($row['loan_amount'], 2) ?></td>
+            <td><?= $row['Due_date'] ?></td>
             <td>
                 <form method="POST">
-                    <input type="hidden" name="application_id" value="<?= $row['trans_id'] ?>">
-                    <select name="loan_id" required>
-                        <option value="">Select Loan ID</option>
-                        <?php foreach ($loan_options as $l): ?>
-                            <option value="<?= $l['LoanID'] ?>">Loan #<?= $l['LoanID'] ?></option>
-                        <?php endforeach; ?>
+                    <input type="hidden" name="application_id" value="<?= $row['TransID'] ?>">
+                    <input type="number" step="0.01" min="0" name="interest_rate" placeholder="Rate %" value="8.50" required>
+                    <select name="interest_type" required>
+                        <option value="Simple">Simple</option>
+                        <option value="Compound">Compound</option>
                     </select>
-                    <input type="number" step="0.01" name="funded_amount" placeholder="Amount" required>
                     <button type="submit">Fund Loan</button>
                 </form>
             </td>
