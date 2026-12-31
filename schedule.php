@@ -17,10 +17,10 @@ if (!$hasUser) {
     header('Location: index.php');
     exit;
 }
-$scheduleStmt = $conn->prepare('SELECT `transID`, `amount_paid`, `over_due`, `dead_line`, `Due_payment`, `did_borrow` FROM `Schedule` WHERE `UserID` = ? AND NOT (`Due_payment` = 0.00 AND `over_due` = 0.00) ORDER BY `dead_line`, `transID`');
+$scheduleStmt = $conn->prepare('SELECT `transID`, `amount_paid`, `over_due`, `dead_line`, `Due_payment`, `did_borrow`, `did_lend` FROM `Schedule` WHERE `UserID` = ? AND NOT (`Due_payment` = 0.00 AND `over_due` = 0.00) ORDER BY `dead_line`, `transID`');
 $scheduleStmt->bind_param('i', $userId);
 $scheduleStmt->execute();
-$scheduleStmt->bind_result($transactionId, $amountPaid, $overdue, $deadline, $duePayment, $didBorrowFlag);
+$scheduleStmt->bind_result($transactionId, $amountPaid, $overdue, $deadline, $duePayment, $didBorrowFlag, $didLendFlag);
 $schedules = [];
 $showPenaltyColumn = false;
 while ($scheduleStmt->fetch()) {
@@ -47,6 +47,7 @@ while ($scheduleStmt->fetch()) {
         'deadline' => $deadline,
         'due_payment' => $duePayment,
         'did_borrow' => $didBorrow,
+        'role' => implode(' / ', array_filter([$didBorrow ? 'Borrower' : '', (int) $didLendFlag === 1 ? 'Lender' : ''])),
         'penalty' => $penalty,
     ];
 }
@@ -69,11 +70,11 @@ $conn->close();
     <main class="landing_main"><section class="signin_card">
         <div class="signin_intro"><span class="signin_icon" aria-hidden="true">▦</span><div><h1>Your schedules</h1><p>Outstanding transactions for User ID <?php echo $userId; ?>.</p></div></div>
         <div class="table_wrap"><table>
-            <thead><tr><th scope="col">Transaction ID</th><th scope="col">Amount Paid</th><th scope="col">Overdue</th><th scope="col">Deadline</th><th scope="col">Due Payment</th><?php if ($showPenaltyColumn): ?><th scope="col">Penalty</th><?php endif; ?></tr></thead>
+            <thead><tr><th scope="col">Role</th><th scope="col">Transaction ID</th><th scope="col">Amount Paid</th><th scope="col">Overdue</th><th scope="col">Deadline</th><th scope="col">Due Payment</th><?php if ($showPenaltyColumn): ?><th scope="col">Penalty</th><?php endif; ?></tr></thead>
             <tbody>
-            <?php if (!$schedules): ?><tr><td colspan="5">No outstanding schedules found.</td></tr>
+            <?php if (!$schedules): ?><tr><td colspan="6">No outstanding schedules found.</td></tr>
             <?php else: foreach ($schedules as $schedule): ?>
-                <tr><td><?php echo (int) $schedule['transaction_id']; ?></td><td>৳<?php echo number_format((float) $schedule['amount_paid'], 2); ?></td><td>৳<?php echo number_format((float) $schedule['overdue'], 2); ?></td><td><?php echo htmlspecialchars($schedule['deadline'], ENT_QUOTES, 'UTF-8'); ?></td><td>৳<?php echo number_format((float) $schedule['due_payment'], 2); ?></td><?php if ($showPenaltyColumn): ?><td><?php if ($schedule['did_borrow']): ?>৳<?php echo number_format((float) $schedule['penalty'], 2); ?><?php endif; ?></td><?php endif; ?></tr>
+                <tr><td><?php echo htmlspecialchars($schedule['role'], ENT_QUOTES, 'UTF-8'); ?></td><td><?php echo (int) $schedule['transaction_id']; ?></td><td>৳<?php echo number_format((float) $schedule['amount_paid'], 2); ?></td><td>৳<?php echo number_format((float) $schedule['overdue'], 2); ?></td><td><?php echo htmlspecialchars($schedule['deadline'], ENT_QUOTES, 'UTF-8'); ?></td><td>৳<?php echo number_format((float) $schedule['due_payment'], 2); ?></td><?php if ($showPenaltyColumn): ?><td><?php if ($schedule['did_borrow']): ?>৳<?php echo number_format((float) $schedule['penalty'], 2); ?><?php endif; ?></td><?php endif; ?></tr>
             <?php endforeach; endif; ?>
             </tbody>
         </table></div>

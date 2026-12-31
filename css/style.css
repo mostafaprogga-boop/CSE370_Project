@@ -179,6 +179,13 @@ body.home_page {
 .login_form label { color: #536b5e; font-size: 0.83rem; font-weight: 400; }
 .login_form input { width: 100%; padding: 12px 13px; border: 1px solid #dfe8e1; border-radius: 7px; color: #244536; background: #fcfdfc; font: inherit; font-size: 0.9rem; outline: none; }
 .login_form input:focus { border-color: #74a589; box-shadow: 0 0 0 3px rgba(92, 150, 113, 0.12); }
+.login_form { display: flex; flex-direction: column; }
+.password_field { display: flex; position: relative; }
+.password_field input { padding-right: 68px; }
+.password_field button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: #28634b; cursor: pointer; padding: 6px; }
+.login_form select, .recovery_form select { padding: 10px; border: 1px solid #dfe8e1; border-radius: 7px; color: #244536; background: #fcfdfc; font: inherit; }
+.recovery_form { display: grid; gap: 10px; }
+.recovery_form input { padding: 10px; border: 1px solid #dfe8e1; border-radius: 7px; font: inherit; }
 .login_form label:nth-of-type(1) { grid-column: 1; grid-row: 1; }
 .login_form input:nth-of-type(1) { grid-column: 1; grid-row: 2; }
 .login_form label:nth-of-type(2) { grid-column: 2; grid-row: 1; }

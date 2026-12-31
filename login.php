@@ -1,54 +1,29 @@
 <?php
 session_start();
+$userId = is_string($_POST['user_id'] ?? null) ? trim($_POST['user_id']) : '';
+$password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+$type = $_POST['account_type'] ?? '';
+$tables = ['user' => 'End_User', 'admin' => 'Admin'];
 
-if (isset($_POST['user_id'], $_POST['password'])) {
-    $userId = is_string($_POST['user_id']) ? trim($_POST['user_id']) : '';
-    $submittedPassword = is_string($_POST['password']) ? $_POST['password'] : '';
-
-    if (ctype_digit($userId) && $submittedPassword !== '') {
-        require __DIR__ . '/DBconnect.php';
-
-        $numericUserId = (int) $userId;
-        $accountTables = [
-            ['table' => 'End_User', 'role' => 'user'],
-            ['table' => 'Admin', 'role' => 'admin'],
-        ];
-
-        foreach ($accountTables as $account) {
-            $query = 'SELECT `password` FROM `' . $account['table'] . '` WHERE `ID` = ?';
-            $stmt = $conn->prepare($query);
-            if ($stmt) {
-                $stmt->bind_param('i', $numericUserId);
-                $stmt->execute();
-                $stmt->bind_result($storedPassword);
-
-                if ($stmt->fetch()) {
-                    // Support password_hash() values and existing plaintext values.
-                    $passwordIsValid = password_verify($submittedPassword, $storedPassword)
-                        || hash_equals((string) $storedPassword, $submittedPassword);
-                    if ($passwordIsValid) {
-                        session_regenerate_id(true);
-                        $_SESSION['user_id'] = $numericUserId;
-                        $_SESSION['account_type'] = $account['role'];
-                        $success = true;
-                    }
-                }
-                $stmt->close();
-            }
-            if (!empty($success)) {
-                break;
-            }
-        }
-        $conn->close();
-    }
-
-    if (!empty($success)) {
+if (ctype_digit($userId) && (int) $userId > 0 && $password !== '' && is_string($type) && isset($tables[$type])) {
+    require __DIR__ . '/DBconnect.php';
+    $id = (int) $userId;
+    $table = $tables[$type];
+    $stmt = $conn->prepare("SELECT `password` FROM `$table` WHERE `ID` = ?");
+    $stmt->bind_param('i', $id);
+    $stmt->execute();
+    $stmt->bind_result($stored);
+    $found = $stmt->fetch();
+    $stmt->close();
+    $valid = $found && (password_verify($password, $stored)
+        || (password_get_info($stored)['algo'] === null && hash_equals($stored, $password)));
+    if ($valid) {
+        session_regenerate_id(true);
+        $_SESSION = ['user_id' => $id, 'account_type' => $type];
         header('Location: home.php');
         exit;
     }
 }
-
-$_SESSION['login_error'] = 'The User ID or Password is wrong';
+$_SESSION['login_error'] = 'The account type, ID or password is wrong.';
 header('Location: index.php');
 exit;
-?>

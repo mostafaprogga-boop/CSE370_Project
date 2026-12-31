@@ -87,10 +87,18 @@ unset($_SESSION['login_error']);
                 <p role="alert"><?php echo htmlspecialchars($loginError, ENT_QUOTES, 'UTF-8'); ?></p>
             <?php endif; ?>
             <form class="login_form" action="login.php" method="post">
+                <label for="account_type">Account type</label>
+                <select id="account_type" name="account_type" required>
+                    <option value="user">End user</option>
+                    <option value="admin">Administrator</option>
+                </select>
                 <label for="user_id">User ID</label>
                 <input id="user_id" name="user_id" type="number" inputmode="numeric" step="1" min="1" placeholder="Your user ID" autocomplete="username" required>
                 <label for="password">Password</label>
-                <input id="password" name="password" type="password" placeholder="Your password" autocomplete="current-password" required>
+                <div class="password_field">
+                    <input id="password" name="password" type="password" placeholder="Your password" autocomplete="current-password" required>
+                    <button type="button" id="toggle-password" aria-controls="password" aria-pressed="false">Show</button>
+                </div>
                 <button class="signin_button" type="submit">Sign in <span aria-hidden="true">→</span></button>
             </form>
             <p class="signup_prompt">New to FundPeer? <a href="signup.php">Create an account</a></p>
@@ -98,6 +106,14 @@ unset($_SESSION['login_error']);
         </section>
     </main>
     <script>
+        const passwordField = document.getElementById('password');
+        const passwordToggle = document.getElementById('toggle-password');
+        passwordToggle.addEventListener('click', () => {
+            const show = passwordField.type === 'password';
+            passwordField.type = show ? 'text' : 'password';
+            passwordToggle.textContent = show ? 'Hide' : 'Show';
+            passwordToggle.setAttribute('aria-pressed', String(show));
+        });
         const adminsSection = document.getElementById('admins');
         const adminsMenu = document.getElementById('admins-menu');
         const signinSection = document.getElementById('signin');

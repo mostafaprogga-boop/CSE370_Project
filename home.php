@@ -51,9 +51,9 @@ if ($_SESSION['account_type'] === 'admin') {
                 <span class="signin_icon" aria-hidden="true">✓</span>
                 <div>
                     <h1>Welcome to FundPeer</h1>
-                    <p>You are signed in as <?php echo htmlspecialchars($accountType, ENT_QUOTES, 'UTF-8'); ?> (ID <?php echo $userId; ?>).</p>
+                    <p>You are signed in as <?php echo htmlspecialchars($accountType, ENT_QUOTES, 'UTF-8'); ?> (ID <?php echo $_SESSION['account_type'] === 'admin' ? 'A-' : 'U-'; ?><?php echo $userId; ?>).</p>
                     <?php if ($_SESSION['account_type'] === 'admin'): ?>
-                        <p>Post: <?php echo htmlspecialchars((string) ($adminPost ?? 'Not specified'), ENT_QUOTES, 'UTF-8'); ?></p>
+                        <p>Job position: <?php echo htmlspecialchars(trim((string) $adminPost) !== '' ? (string) $adminPost : 'Not specified', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></p>
                     <?php endif; ?>
                 </div>
             </div>

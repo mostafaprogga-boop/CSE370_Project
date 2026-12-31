@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/account_helpers.php';
 $errorMessage = '';
 $createdUserId = null;
 
@@ -13,11 +14,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $birthDate = DateTime::createFromFormat('!Y-m-d', $dateOfBirth);
     $validBirthDate = $birthDate && $birthDate->format('Y-m-d') === $dateOfBirth;
-    $isAdult = $validBirthDate && $birthDate->diff(new DateTime('today'))->y >= 18;
+    $isAdult = valid_adult_birth_date($dateOfBirth);
 
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $errorMessage = 'Enter a valid email address.';
-    } elseif ($phone === '' || $nid === '' || $password === '') {
+    } elseif ($phone === '' || strlen($phone) > 20 || $nid === '' || strlen($nid) > 20 || strlen($email) > 100 || $password === '') {
         $errorMessage = 'Complete all required fields.';
     } elseif (!$isAdult) {
         $errorMessage = 'You must be at least 18 years old to create an account.';
@@ -29,12 +30,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($stmt) {
             $passwordHash = password_hash($password, PASSWORD_DEFAULT);
             $stmt->bind_param('sssssii', $phone, $passwordHash, $email, $dateOfBirth, $nid, $isLender, $isBorrower);
+            try {
             if ($stmt->execute()) {
                 $createdUserId = $conn->insert_id;
             } elseif ($stmt->errno === 1062) {
                 $errorMessage = 'That phone number, email, or NID is already registered.';
             } else {
                 $errorMessage = 'We could not create your account. Please try again.';
+            }
+            } catch (mysqli_sql_exception $e) {
+                $errorMessage = $e->getCode() === 1062 ? 'That phone number, email, or NID is already registered.' : 'We could not create your account. Please try again.';
             }
             $stmt->close();
         } else {
@@ -56,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <main class="landing_main">
         <section class="signin_card">
             <?php if ($createdUserId !== null): ?>
-                <div class="signin_intro"><span class="signin_icon" aria-hidden="true">✓</span><div><h1>Account created</h1><p>Your User ID is <?php echo (int) $createdUserId; ?>. Use it with your password to sign in.</p></div></div>
+                <div class="signin_intro"><span class="signin_icon" aria-hidden="true">✓</span><div><h1>Account created</h1><p>Your End user ID is U-<?php echo (int) $createdUserId; ?>. Select End user and enter the numeric ID to sign in.</p></div></div>
                 <a class="primary_action" href="index.php#signin">Go to sign in <span aria-hidden="true">→</span></a>
             <?php else: ?>
                 <div class="signin_intro"><span class="signin_icon" aria-hidden="true">+</span><div><h1>Create your account</h1><p>Enter your details to join FundPeer.</p></div></div>

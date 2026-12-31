@@ -49,15 +49,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Could not prepare the application. Check the Application table schema.';
         } else {
             $stmt->bind_param('isd', $userId, $dueDate, $amount);
-            if ($stmt->execute()) {
+            $conn->begin_transaction();
+            try {
+                $stmt->execute();
                 $transactionId = $conn->insert_id;
+                $history = $conn->prepare('INSERT INTO Borrowing_history (user_id, borrower_transId) VALUES (?, ?)');
+                $history->bind_param('ii', $userId, $transactionId);
+                $history->execute();
+                $history->close();
+                $conn->commit();
                 $_SESSION['loan_application_success'] = 'Application submitted. Transaction ID: ' . $transactionId . '.';
                 $stmt->close();
                 header('Location: loan_application.php');
                 exit;
+            } catch (mysqli_sql_exception $e) {
+                $conn->rollback();
+                $error = 'Could not submit the application. Please try again.';
             }
             $stmt->close();
-            $error = 'Could not submit the application. Please try again.';
         }
     }
 }
